@@ -164,10 +164,16 @@ export const workRecordService = {
     return response.data.data;
   },
 
-  getTotalQuantityMadeByWorkItem: async (workItemId: string, excludeRecordId?: string): Promise<number> => {
+  getTotalQuantityMadeByWorkItem: async (
+    workItemId: string,
+    excludeRecordId?: string
+  ): Promise<{ totalQuantity: number; totalOvertimeQuantity: number }> => {
     const params = excludeRecordId ? { excludeRecordId } : {};
     const response = await api.get(`/work/items/${workItemId}/total-made`, { params });
-    return response.data.data.totalQuantityMade;
+    return {
+      totalQuantity: response.data.data.totalQuantityMade,
+      totalOvertimeQuantity: response.data.data.totalOvertimeQuantityMade ?? 0,
+    };
   },
 
   getTotalHoursWorkedInDay: async (employeeId: string, workDate: string, excludeRecordId?: string): Promise<number> => {

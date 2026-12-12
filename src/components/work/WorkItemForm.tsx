@@ -34,7 +34,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     weldsPerItem: '',
     estimatedDeliveryDate: '',
     weight: '',
+    maxOvertimeQuantity: '',
   });
+  const [maxOvertimeTouched, setMaxOvertimeTouched] = useState(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   
@@ -78,7 +80,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weldsPerItem: workItem.weldsPerItem.toString(),
         estimatedDeliveryDate: workItem.estimatedDeliveryDate || '',
         weight: workItem.weight !== undefined ? workItem.weight.toString() : '',
+        maxOvertimeQuantity: (workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)).toString(),
       });
+      setMaxOvertimeTouched(true);
     } else {
       setFormData({
         description: '',
@@ -90,7 +94,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weldsPerItem: '0',
         estimatedDeliveryDate: '',
         weight: '',
+        maxOvertimeQuantity: '0',
       });
+      setMaxOvertimeTouched(false);
     }
   }, [workItem]);
 
@@ -125,6 +131,14 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       newErrors.weight = 'Cân nặng phải lớn hơn hoặc bằng 0';
     }
 
+    if (
+      formData.maxOvertimeQuantity === '' ||
+      !Number.isInteger(Number(formData.maxOvertimeQuantity)) ||
+      parseInt(formData.maxOvertimeQuantity, 10) < 0
+    ) {
+      newErrors.maxOvertimeQuantity = 'Số lượng được tăng ca phải là số nguyên lớn hơn hoặc bằng 0';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -153,6 +167,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           weldsPerItem: parseInt(formData.weldsPerItem),
           estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
           weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
+          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
         };
         await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
         onSuccess('update');
@@ -169,6 +184,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           weldsPerItem: parseInt(formData.weldsPerItem),
           estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
           weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
+          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
         };
         await dispatch(createWorkItem(submitData)).unwrap();
         onSuccess('create');
@@ -182,7 +198,17 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === 'totalQuantity' && !maxOvertimeTouched) {
+        const qty = parseInt(value, 10);
+        next.maxOvertimeQuantity = Number.isFinite(qty) && qty >= 0 ? String(Math.floor(qty / 4)) : '';
+      }
+      return next;
+    });
+    if (name === 'maxOvertimeQuantity') {
+      setMaxOvertimeTouched(true);
+    }
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -515,6 +541,23 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             step="1"
             min="0"
           />
+        </div>
+
+        <div>
+          <Input
+            label="Số lượng được tăng ca"
+            type="number"
+            name="maxOvertimeQuantity"
+            value={formData.maxOvertimeQuantity}
+            onChange={handleChange}
+            error={errors.maxOvertimeQuantity}
+            required
+            step="1"
+            min="0"
+          />
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Mặc định bằng 1/4 tổng số lượng cần làm. Có thể sửa giá trị này.
+          </p>
         </div>
 
         <div>

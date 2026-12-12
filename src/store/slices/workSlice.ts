@@ -248,8 +248,12 @@ export const fetchTotalQuantityMadeByWorkItem = createAsyncThunk(
   'work/fetchTotalQuantityMadeByWorkItem',
   async ({ workItemId, excludeRecordId }: { workItemId: string; excludeRecordId?: string }, { rejectWithValue }) => {
     try {
-      const totalQuantity = await workRecordService.getTotalQuantityMadeByWorkItem(workItemId, excludeRecordId);
-      return { workItemId, totalQuantity };
+      const totals = await workRecordService.getTotalQuantityMadeByWorkItem(workItemId, excludeRecordId);
+      return {
+        workItemId,
+        totalQuantity: totals.totalQuantity,
+        totalOvertimeQuantity: totals.totalOvertimeQuantity,
+      };
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch total quantity made');
     }

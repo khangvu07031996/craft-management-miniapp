@@ -655,6 +655,18 @@ export const WorkItemPage = () => {
                         <span className="text-gray-900 dark:text-gray-100 font-medium">{item.totalQuantity.toLocaleString('vi-VN')}</span>
                       </div>
                       <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Số lượng được tăng ca:</span>
+                        <span className="text-gray-900 dark:text-gray-100 font-medium">
+                          {(item.maxOvertimeQuantity ?? Math.floor((item.totalQuantity || 0) / 4)).toLocaleString('vi-VN')}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Tăng ca còn lại:</span>
+                        <span className="text-gray-900 dark:text-gray-100 font-medium">
+                          {(item.remainingOvertimeQuantity ?? Math.max(0, (item.maxOvertimeQuantity ?? Math.floor((item.totalQuantity || 0) / 4)) - (item.overtimeQuantityMade || 0))).toLocaleString('vi-VN')}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
                         <span className="text-gray-500 dark:text-gray-400">Số lượng đã sản xuất:</span>
                         <div className="text-right">
                           <span className="text-gray-900 dark:text-gray-100 font-medium">
@@ -728,6 +740,9 @@ export const WorkItemPage = () => {
                     >
                       Số lượng cần làm {getSortIcon('totalQuantity')}
                     </th>
+                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      SL được tăng ca
+                    </th>
                     <th 
                       className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none"
                       onClick={() => handleSort('quantityMade')}
@@ -795,6 +810,12 @@ export const WorkItemPage = () => {
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         {item.totalQuantity.toLocaleString('vi-VN')}
+                      </td>
+                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                        <span>{(item.maxOvertimeQuantity ?? Math.floor((item.totalQuantity || 0) / 4)).toLocaleString('vi-VN')}</span>
+                        <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                          còn {(item.remainingOvertimeQuantity ?? Math.max(0, (item.maxOvertimeQuantity ?? Math.floor((item.totalQuantity || 0) / 4)) - (item.overtimeQuantityMade || 0))).toLocaleString('vi-VN')}
+                        </span>
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         <span className={item.quantityMade !== undefined && item.quantityMade > 0 ? 'font-medium' : ''}>
