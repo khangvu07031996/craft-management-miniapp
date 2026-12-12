@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchWorkItems, deleteWorkItem } from '../store/slices/workSlice';
 import { Layout } from '../components/layout/Layout';
@@ -8,6 +8,9 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { WorkItemDeleteConfirm } from '../components/work/WorkItemDeleteConfirm';
 import { WorkItemSuccessModal } from '../components/work/WorkItemSuccessModal';
 import { WorkItemRecordsModal } from '../components/work/WorkItemRecordsModal';
+import { ProductBotChatPanel } from '../components/work/ProductBotChatPanel';
+import { botService } from '../services/bot.service';
+import { CuaIcon } from '../components/work/CuaIcon';
 import { LoadingOverlay } from '../components/common/LoadingOverlay';
 import { Pagination } from '../components/employees/Pagination';
 import type { WorkItemResponse, DifficultyLevel } from '../types/work.types';
@@ -17,6 +20,7 @@ import { Combobox } from '@headlessui/react';
 
 export const WorkItemPage = () => {
   const dispatch = useAppDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { workItems, isLoadingFetch, isLoadingDelete, error } = useAppSelector((state) => state.work);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -38,6 +42,7 @@ export const WorkItemPage = () => {
   const [successModalVariant, setSuccessModalVariant] = useState<'create' | 'update'>('create');
   const [selectedWorkItemForRecords, setSelectedWorkItemForRecords] = useState<WorkItemResponse | null>(null);
   const [isRecordsModalOpen, setIsRecordsModalOpen] = useState(false);
+  const [isBotChatOpen, setIsBotChatOpen] = useState(searchParams.get('chat') === '1');
 
   useEffect(() => {
     loadWorkItems();
@@ -107,6 +112,25 @@ export const WorkItemPage = () => {
   const handleFormCancel = () => {
     setIsFormOpen(false);
     setSelectedItem(null);
+  };
+
+  const openBotChat = () => {
+    setIsBotChatOpen(true);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('chat', '1');
+      return next;
+    }, { replace: true });
+  };
+
+  const closeBotChat = () => {
+    setIsBotChatOpen(false);
+    void botService.chat('hủy').catch(() => undefined);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('chat');
+      return next;
+    }, { replace: true });
   };
 
   // Filter work items for autocomplete suggestions
@@ -267,6 +291,14 @@ export const WorkItemPage = () => {
     return date.toLocaleDateString('vi-VN');
   };
 
+  const formatDateTime = (dateString?: string): string => {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleString('vi-VN');
+  };
+
+  const formatCreatedSource = (source?: string): string => (source === 'cua' ? 'Cua' : 'Admin');
+
   const formatDifficultyLevel = (level: string): string => {
     if (!level) return level;
     return level.charAt(0).toUpperCase() + level.slice(1);
@@ -348,13 +380,22 @@ export const WorkItemPage = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
           <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Quản lý sản phẩm</h1>
-          <button
-            onClick={handleCreate}
-            className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-          >
-            <PlusIcon className="w-5 h-5" />
-            <span>Thêm sản phẩm</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:gap-3 w-full sm:w-auto">
+            <button
+              onClick={openBotChat}
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-11 px-3 sm:px-5 py-2.5 sm:py-3 bg-white dark:bg-gray-800 text-blue-700 dark:text-blue-300 text-sm sm:text-base font-semibold rounded-xl border border-blue-200 dark:border-blue-700 shadow-sm hover:bg-blue-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
+            >
+              <CuaIcon className="h-6 w-6 flex-shrink-0" />
+              <span>Chat với Cua</span>
+            </button>
+            <button
+              onClick={handleCreate}
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-11 px-3 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 sm:transform sm:hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
+            >
+              <PlusIcon className="w-5 h-5 flex-shrink-0" />
+              <span className="truncate">Thêm sản phẩm</span>
+            </button>
+          </div>
         </div>
 
         {/* Form - Show above filter when open */}
@@ -704,6 +745,14 @@ export const WorkItemPage = () => {
                           </span>
                         </div>
                       )}
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Tạo bởi:</span>
+                        <span className="text-gray-900 dark:text-gray-100 font-medium">{formatCreatedSource(item.createdSource)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500 dark:text-gray-400">Ngày tạo:</span>
+                        <span className="text-gray-900 dark:text-gray-100">{formatDateTime(item.createdAt)}</span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -767,6 +816,12 @@ export const WorkItemPage = () => {
                       onClick={() => handleSort('estimatedDeliveryDate')}
                     >
                       Ngày ước tính xuất hàng {getSortIcon('estimatedDeliveryDate')}
+                    </th>
+                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Tạo bởi
+                    </th>
+                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Ngày tạo
                     </th>
                     <th className="px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       Thao tác
@@ -848,6 +903,12 @@ export const WorkItemPage = () => {
                           '-'
                         )}
                       </td>
+                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                        {formatCreatedSource(item.createdSource)}
+                      </td>
+                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                        {formatDateTime(item.createdAt)}
+                      </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-2">
                           <button
@@ -924,6 +985,13 @@ export const WorkItemPage = () => {
           }}
           workItem={selectedWorkItemForRecords}
         />
+
+        {isBotChatOpen && (
+          <ProductBotChatPanel
+            onClose={closeBotChat}
+            onCreated={loadWorkItems}
+          />
+        )}
       </div>
     </Layout>
   );

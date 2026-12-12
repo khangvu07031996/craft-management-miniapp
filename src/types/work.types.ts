@@ -56,8 +56,17 @@ export interface WorkItemResponse {
   maxOvertimeQuantity: number;
   remainingOvertimeQuantity?: number;
   weight?: number;
+  createdSource?: 'admin' | 'cua';
   createdAt: string;
   updatedAt: string;
+}
+
+export interface WorkItemSizeSpecDto {
+  size: string;
+  pricePerWeld: number;
+  weldsPerItem: number;
+  totalQuantity?: number;
+  maxOvertimeQuantity?: number;
 }
 
 export interface CreateWorkItemDto {
@@ -73,6 +82,7 @@ export interface CreateWorkItemDto {
   estimatedDeliveryDate?: string;
   weight?: number;
   maxOvertimeQuantity?: number;
+  sizeSpecs?: WorkItemSizeSpecDto[];
 }
 
 export interface UpdateWorkItemDto {

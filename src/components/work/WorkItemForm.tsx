@@ -80,6 +80,8 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     weight: '',
     maxOvertimeQuantity: '',
   });
+  const [sizeSpecs, setSizeSpecs] = useState<Record<string, { pricePerWeld: string; weldsPerItem: string }>>({});
+  const [overrideSizePricing, setOverrideSizePricing] = useState(false);
   const [maxOvertimeTouched, setMaxOvertimeTouched] = useState(false);
   const [overtimeRatioDivisor, setOvertimeRatioDivisor] = useState<OvertimeRatioDivisor>(DEFAULT_OVERTIME_RATIO);
 
@@ -133,6 +135,8 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       );
       setOvertimeRatioDivisor(inferredRatio);
       setMaxOvertimeTouched(inferredRatio === 'custom');
+      setSizeSpecs({});
+      setOverrideSizePricing(false);
     } else {
       setFormData({
         description: '',
@@ -148,6 +152,8 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       });
       setOvertimeRatioDivisor(DEFAULT_OVERTIME_RATIO);
       setMaxOvertimeTouched(false);
+      setSizeSpecs({});
+      setOverrideSizePricing(false);
     }
   }, [workItem]);
 
@@ -170,12 +176,26 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       newErrors.pricePerWeld = 'Giá mỗi mối hàn phải lớn hơn hoặc bằng 0';
     }
 
-    if (formData.totalQuantity === '' || parseInt(formData.totalQuantity) < 0) {
-      newErrors.totalQuantity = 'Tổng số lượng hàng phải lớn hơn hoặc bằng 0';
-    }
-
     if (formData.weldsPerItem === '' || parseInt(formData.weldsPerItem) < 0) {
       newErrors.weldsPerItem = 'Số mối hàn trên 1 sản phẩm phải lớn hơn hoặc bằng 0';
+    }
+
+    if (!isEditMode && overrideSizePricing && formData.sizes.length > 1) {
+      formData.sizes.forEach((size) => {
+        const spec = sizeSpecs[size];
+        const price = spec?.pricePerWeld || formData.pricePerWeld;
+        const welds = spec?.weldsPerItem || formData.weldsPerItem;
+        if (price === '' || parseFloat(price) < 0) {
+          newErrors[`price-${size}`] = `Giá mối cỡ ${size} phải lớn hơn hoặc bằng 0`;
+        }
+        if (welds === '' || parseInt(welds, 10) < 0) {
+          newErrors[`welds-${size}`] = `Số mối cỡ ${size} phải lớn hơn hoặc bằng 0`;
+        }
+      });
+    }
+
+    if (formData.totalQuantity === '' || parseInt(formData.totalQuantity) < 0) {
+      newErrors.totalQuantity = 'Tổng số lượng hàng phải lớn hơn hoặc bằng 0';
     }
 
     if (formData.weight !== '' && (isNaN(parseFloat(formData.weight)) || parseFloat(formData.weight) < 0)) {
@@ -224,18 +244,31 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         onSuccess('update');
       } else {
         // Create mode: create new items with sizes
+        const usePerSizePricing = overrideSizePricing && formData.sizes.length > 1;
+        const resolvedSizeSpecs = formData.sizes.map((size) => ({
+          size,
+          pricePerWeld: usePerSizePricing
+            ? parseFloat(sizeSpecs[size]?.pricePerWeld || formData.pricePerWeld)
+            : parseFloat(formData.pricePerWeld),
+          weldsPerItem: usePerSizePricing
+            ? parseInt(sizeSpecs[size]?.weldsPerItem || formData.weldsPerItem, 10)
+            : parseInt(formData.weldsPerItem, 10),
+          totalQuantity: parseInt(formData.totalQuantity, 10),
+          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+        }));
         const submitData: CreateWorkItemDto = {
           description: formData.description.trim() || undefined,
           shape: formData.shape || undefined,
           sizes: formData.sizes,
           existingSequence: mode === 'existing' && selectedSequence ? selectedSequence.sequence : undefined,
           difficultyLevel: formData.difficultyLevel,
-          pricePerWeld: parseFloat(formData.pricePerWeld),
+          pricePerWeld: resolvedSizeSpecs[0]?.pricePerWeld ?? parseFloat(formData.pricePerWeld),
           totalQuantity: parseInt(formData.totalQuantity),
-          weldsPerItem: parseInt(formData.weldsPerItem),
+          weldsPerItem: resolvedSizeSpecs[0]?.weldsPerItem ?? parseInt(formData.weldsPerItem),
           estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
           weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
           maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+          sizeSpecs: resolvedSizeSpecs,
         };
         await dispatch(createWorkItem(submitData)).unwrap();
         onSuccess('create');
@@ -269,6 +302,25 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       const next = { ...prev, [name]: value };
       if (name === 'totalQuantity' && !maxOvertimeTouched && overtimeRatioDivisor !== 'custom') {
         next.maxOvertimeQuantity = calcMaxOvertimeFromRatio(value, overtimeRatioDivisor);
+      }
+      if (overrideSizePricing && (name === 'pricePerWeld' || name === 'weldsPerItem')) {
+        setSizeSpecs((specs) => {
+          const updated = { ...specs };
+          prev.sizes.forEach((size) => {
+            const current = updated[size] || { pricePerWeld: prev.pricePerWeld, weldsPerItem: prev.weldsPerItem };
+            updated[size] = {
+              pricePerWeld:
+                name === 'pricePerWeld' && (current.pricePerWeld === '' || current.pricePerWeld === prev.pricePerWeld)
+                  ? value
+                  : current.pricePerWeld,
+              weldsPerItem:
+                name === 'weldsPerItem' && (current.weldsPerItem === '' || current.weldsPerItem === prev.weldsPerItem)
+                  ? value
+                  : current.weldsPerItem,
+            };
+          });
+          return updated;
+        });
       }
       return next;
     });
@@ -479,8 +531,26 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                     onChange={(e) => {
                       if (e.target.checked) {
                         setFormData(prev => ({ ...prev, sizes: [...prev.sizes, size] }));
+                        setSizeSpecs(prev => ({
+                          ...prev,
+                          [size]: {
+                            pricePerWeld: formData.pricePerWeld,
+                            weldsPerItem: formData.weldsPerItem,
+                          },
+                        }));
                       } else {
-                        setFormData(prev => ({ ...prev, sizes: prev.sizes.filter(s => s !== size) }));
+                        setFormData(prev => {
+                          const nextSizes = prev.sizes.filter(s => s !== size);
+                          if (nextSizes.length < 2) {
+                            setOverrideSizePricing(false);
+                          }
+                          return { ...prev, sizes: nextSizes };
+                        });
+                        setSizeSpecs(prev => {
+                          const next = { ...prev };
+                          delete next[size];
+                          return next;
+                        });
                       }
                       if (errors.sizes) {
                         setErrors(prev => ({ ...prev, sizes: '' }));
@@ -541,6 +611,91 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
               {workItem.size} <span className="text-xs text-gray-500 dark:text-gray-400">(Không thể thay đổi)</span>
             </span>
           </div>
+        </div>
+      )}
+
+      {!isEditMode && formData.sizes.length > 1 && (
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-4">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={overrideSizePricing}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setOverrideSizePricing(checked);
+                if (checked) {
+                  setSizeSpecs(() => {
+                    const next: Record<string, { pricePerWeld: string; weldsPerItem: string }> = {};
+                    formData.sizes.forEach((size) => {
+                      next[size] = {
+                        pricePerWeld: formData.pricePerWeld,
+                        weldsPerItem: formData.weldsPerItem,
+                      };
+                    });
+                    return next;
+                  });
+                }
+              }}
+              className="mt-1 w-5 h-5 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500"
+            />
+            <span>
+              <span className="block text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300">
+                Một số cỡ khác giá hoặc số mối
+              </span>
+              <span className="mt-1 block text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                Giá và số mối chung áp dụng cho mọi cỡ. Bật ô này để sửa riêng các cỡ lệch.
+              </span>
+            </span>
+          </label>
+          {overrideSizePricing && (
+          <div className="mt-3 space-y-3">
+            {formData.sizes.map((size) => (
+              <div key={size} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div className="text-sm font-semibold text-gray-800 dark:text-gray-200 sm:pb-3">Cỡ {size}</div>
+                <Input
+                  label="Giá mỗi mối hàn (₫)"
+                  type="number"
+                  name={`price-${size}`}
+                  value={sizeSpecs[size]?.pricePerWeld ?? formData.pricePerWeld}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSizeSpecs((prev) => ({
+                      ...prev,
+                      [size]: { pricePerWeld: value, weldsPerItem: prev[size]?.weldsPerItem || '' },
+                    }));
+                    if (errors[`price-${size}`]) {
+                      setErrors((prev) => ({ ...prev, [`price-${size}`]: '' }));
+                    }
+                  }}
+                  error={errors[`price-${size}`]}
+                  required
+                  step="0.01"
+                  min="0"
+                />
+                <Input
+                  label="Số mối hàn trên 1 sản phẩm"
+                  type="number"
+                  name={`welds-${size}`}
+                  value={sizeSpecs[size]?.weldsPerItem ?? formData.weldsPerItem}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSizeSpecs((prev) => ({
+                      ...prev,
+                      [size]: { pricePerWeld: prev[size]?.pricePerWeld || '', weldsPerItem: value },
+                    }));
+                    if (errors[`welds-${size}`]) {
+                      setErrors((prev) => ({ ...prev, [`welds-${size}`]: '' }));
+                    }
+                  }}
+                  error={errors[`welds-${size}`]}
+                  required
+                  step="1"
+                  min="0"
+                />
+              </div>
+            ))}
+          </div>
+          )}
         </div>
       )}
 
