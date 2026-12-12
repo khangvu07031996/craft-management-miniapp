@@ -9,6 +9,8 @@ import { Button } from '../common/Button';
 import { Combobox } from '@headlessui/react';
 import { ChevronUpDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { workItemService } from '../../services/work.service';
+import { mediaService, type MediaAsset } from '../../services/media.service';
+import { ProductPhotoPicker, type PendingProductPhoto } from './ProductPhotoPicker';
 
 interface WorkItemFormProps {
   workItem?: WorkItemResponse | null;
@@ -86,6 +88,12 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
   const [overtimeRatioDivisor, setOvertimeRatioDivisor] = useState<OvertimeRatioDivisor>(DEFAULT_OVERTIME_RATIO);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingPhotos, setPendingPhotos] = useState<PendingProductPhoto[]>([]);
+  const [existingPhotos, setExistingPhotos] = useState<MediaAsset[]>([]);
+  const [photoError, setPhotoError] = useState('');
+  const [isSavingPhotos, setIsSavingPhotos] = useState(false);
+  const createdIdsRef = useRef<string[] | null>(null);
+  const updatedRef = useRef(false);
   
   // STT selection state
   const [mode, setMode] = useState<'new' | 'existing'>('new');
@@ -157,6 +165,42 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     }
   }, [workItem]);
 
+  useEffect(() => {
+    if (!workItem) {
+      setExistingPhotos([]);
+      return;
+    }
+    let cancelled = false;
+    mediaService.listByWorkItem(workItem.id)
+      .then((items) => {
+        if (!cancelled) setExistingPhotos(items);
+      })
+      .catch(() => {
+        if (!cancelled) setPhotoError('Không tải được ảnh đã lưu của sản phẩm');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workItem]);
+
+  const uploadPendingPhotos = async (workItemIds: string[]) => {
+    if (pendingPhotos.length === 0) return;
+    const files = pendingPhotos.map((photo) => photo.file);
+    for (const workItemId of workItemIds) {
+      await mediaService.upload(workItemId, files);
+    }
+  };
+
+  const handleRemoveExistingPhoto = async (id: string) => {
+    setPhotoError('');
+    try {
+      await mediaService.remove(id);
+      setExistingPhotos((prev) => prev.filter((item) => item.id !== id));
+    } catch (error: any) {
+      setPhotoError(error?.response?.data?.message || 'Không xóa được ảnh');
+    }
+  };
+
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
@@ -227,55 +271,74 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     submitLockRef.current = true;
 
     try {
+      setPhotoError('');
       if (isEditMode && workItem) {
-        // Edit mode: update existing item (no sizes field)
-        const submitData: UpdateWorkItemDto = {
-          description: formData.description.trim() || undefined,
-          shape: formData.shape || undefined,
-          difficultyLevel: formData.difficultyLevel,
-          pricePerWeld: parseFloat(formData.pricePerWeld),
-          totalQuantity: parseInt(formData.totalQuantity),
-          weldsPerItem: parseInt(formData.weldsPerItem),
-          estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
-          weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
-          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
-        };
-        await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
+        if (!updatedRef.current) {
+          const submitData: UpdateWorkItemDto = {
+            description: formData.description.trim() || undefined,
+            shape: formData.shape || undefined,
+            difficultyLevel: formData.difficultyLevel,
+            pricePerWeld: parseFloat(formData.pricePerWeld),
+            totalQuantity: parseInt(formData.totalQuantity),
+            weldsPerItem: parseInt(formData.weldsPerItem),
+            estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
+            weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
+            maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+          };
+          await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
+          updatedRef.current = true;
+        }
+        if (pendingPhotos.length > 0) {
+          setIsSavingPhotos(true);
+          await uploadPendingPhotos([workItem.id]);
+        }
         onSuccess('update');
       } else {
-        // Create mode: create new items with sizes
-        const usePerSizePricing = overrideSizePricing && formData.sizes.length > 1;
-        const resolvedSizeSpecs = formData.sizes.map((size) => ({
-          size,
-          pricePerWeld: usePerSizePricing
-            ? parseFloat(sizeSpecs[size]?.pricePerWeld || formData.pricePerWeld)
-            : parseFloat(formData.pricePerWeld),
-          weldsPerItem: usePerSizePricing
-            ? parseInt(sizeSpecs[size]?.weldsPerItem || formData.weldsPerItem, 10)
-            : parseInt(formData.weldsPerItem, 10),
-          totalQuantity: parseInt(formData.totalQuantity, 10),
-          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
-        }));
-        const submitData: CreateWorkItemDto = {
-          description: formData.description.trim() || undefined,
-          shape: formData.shape || undefined,
-          sizes: formData.sizes,
-          existingSequence: mode === 'existing' && selectedSequence ? selectedSequence.sequence : undefined,
-          difficultyLevel: formData.difficultyLevel,
-          pricePerWeld: resolvedSizeSpecs[0]?.pricePerWeld ?? parseFloat(formData.pricePerWeld),
-          totalQuantity: parseInt(formData.totalQuantity),
-          weldsPerItem: resolvedSizeSpecs[0]?.weldsPerItem ?? parseInt(formData.weldsPerItem),
-          estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
-          weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
-          maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
-          sizeSpecs: resolvedSizeSpecs,
-        };
-        await dispatch(createWorkItem(submitData)).unwrap();
+        if (!createdIdsRef.current) {
+          const usePerSizePricing = overrideSizePricing && formData.sizes.length > 1;
+          const resolvedSizeSpecs = formData.sizes.map((size) => ({
+            size,
+            pricePerWeld: usePerSizePricing
+              ? parseFloat(sizeSpecs[size]?.pricePerWeld || formData.pricePerWeld)
+              : parseFloat(formData.pricePerWeld),
+            weldsPerItem: usePerSizePricing
+              ? parseInt(sizeSpecs[size]?.weldsPerItem || formData.weldsPerItem, 10)
+              : parseInt(formData.weldsPerItem, 10),
+            totalQuantity: parseInt(formData.totalQuantity, 10),
+            maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+          }));
+          const submitData: CreateWorkItemDto = {
+            description: formData.description.trim() || undefined,
+            shape: formData.shape || undefined,
+            sizes: formData.sizes,
+            existingSequence: mode === 'existing' && selectedSequence ? selectedSequence.sequence : undefined,
+            difficultyLevel: formData.difficultyLevel,
+            pricePerWeld: resolvedSizeSpecs[0]?.pricePerWeld ?? parseFloat(formData.pricePerWeld),
+            totalQuantity: parseInt(formData.totalQuantity),
+            weldsPerItem: resolvedSizeSpecs[0]?.weldsPerItem ?? parseInt(formData.weldsPerItem),
+            estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
+            weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
+            maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+            sizeSpecs: resolvedSizeSpecs,
+          };
+          const created = await dispatch(createWorkItem(submitData)).unwrap();
+          createdIdsRef.current = created.map((item) => item.id);
+        }
+        if (pendingPhotos.length > 0 && createdIdsRef.current) {
+          setIsSavingPhotos(true);
+          await uploadPendingPhotos(createdIdsRef.current);
+        }
         onSuccess('create');
       }
     } catch (error: any) {
-      setErrors({ submit: error.message || 'Có lỗi xảy ra khi lưu sản phẩm' });
+      const message = error?.response?.data?.message || error.message || 'Có lỗi xảy ra khi lưu sản phẩm';
+      if (createdIdsRef.current || updatedRef.current) {
+        setPhotoError(`Sản phẩm đã lưu nhưng ảnh chưa lên Silo. Bấm lưu lại để gửi ảnh. ${message}`);
+      } else {
+        setErrors({ submit: message });
+      }
     } finally {
+      setIsSavingPhotos(false);
       submitLockRef.current = false;
     }
   };
@@ -367,7 +430,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             name="shape"
             value={formData.shape}
             onChange={handleChange}
-            className="w-full px-4 py-3 text-base border-2 border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none"
+            className="w-full min-h-11 px-4 py-3 text-base border-2 border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none"
           >
             <option value="">-- Không chọn --</option>
             <option value="Tròn">Tròn</option>
@@ -710,7 +773,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             name="difficultyLevel"
             value={formData.difficultyLevel}
             onChange={handleChange}
-            className={`w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all ${
+            className={`w-full min-h-11 px-3 py-2.5 text-base sm:text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all ${
               errors.difficultyLevel ? 'border-red-500 dark:border-red-400' : 'border-gray-200 dark:border-gray-600'
             }`}
           >
@@ -773,7 +836,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             name="overtimeRatioDivisor"
             value={overtimeRatioDivisor}
             onChange={handleChange}
-            className="w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
+            className="w-full min-h-11 px-3 py-2.5 text-base sm:text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
           >
             {OVERTIME_RATIO_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -830,8 +893,17 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         </div>
       </div>
 
+      <ProductPhotoPicker
+        existing={existingPhotos}
+        pending={pendingPhotos}
+        disabled={isSubmitting || isSavingPhotos}
+        onPendingChange={setPendingPhotos}
+        onRemoveExisting={isEditMode ? (id) => void handleRemoveExistingPhoto(id) : undefined}
+        error={photoError}
+      />
+
       {/* Submit buttons - Mobile optimized */}
-      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-6">
+      <div className="sticky bottom-0 z-10 -mx-3 mt-2 flex flex-col-reverse gap-2 border-t border-gray-200 bg-white/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-gray-700 dark:bg-gray-800/95 sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6">
         <Button 
           type="button" 
           variant="outline" 
@@ -842,8 +914,8 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         </Button>
         <Button 
           type="submit" 
-          isLoading={isSubmitting}
-          disabled={isSubmitting || (!isEditMode && formData.sizes.length === 0)}
+          isLoading={isSubmitting || isSavingPhotos}
+          disabled={isSubmitting || isSavingPhotos || (!isEditMode && formData.sizes.length === 0 && !createdIdsRef.current)}
           className="w-full sm:w-auto py-3 text-base font-semibold"
         >
           {isEditMode 

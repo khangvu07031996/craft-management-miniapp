@@ -12,6 +12,7 @@ import { EmployeeListPage } from './pages/EmployeeListPage';
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 import { WorkTypePage } from './pages/WorkTypePage';
 import { WorkItemPage } from './pages/WorkItemPage';
+import { WorkItemDetailPage } from './pages/WorkItemDetailPage';
 import { WorkRecordPage } from './pages/WorkRecordPage';
 import { MonthlySalaryPage } from './pages/MonthlySalaryPage';
 import { WorkReportPage } from './pages/WorkReportPage';
@@ -89,6 +90,16 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute>
                   <WorkItemPage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/work/items/:id"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <WorkItemDetailPage />
                 </AdminRoute>
               </ProtectedRoute>
             }

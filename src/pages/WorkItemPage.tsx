@@ -1,29 +1,35 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchWorkItems, deleteWorkItem } from '../store/slices/workSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, heroPrimaryAction, heroSecondaryAction, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { WorkItemForm } from '../components/work/WorkItemForm';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { WorkItemDeleteConfirm } from '../components/work/WorkItemDeleteConfirm';
 import { WorkItemSuccessModal } from '../components/work/WorkItemSuccessModal';
 import { WorkItemRecordsModal } from '../components/work/WorkItemRecordsModal';
 import { ProductBotChatPanel } from '../components/work/ProductBotChatPanel';
+import { ProductMediaPanel } from '../components/work/ProductMediaPanel';
 import { botService } from '../services/bot.service';
+import { mediaService } from '../services/media.service';
 import { CuaIcon } from '../components/work/CuaIcon';
 import { LoadingOverlay } from '../components/common/LoadingOverlay';
 import { Pagination } from '../components/employees/Pagination';
 import type { WorkItemResponse, DifficultyLevel } from '../types/work.types';
-import { PencilIcon, TrashIcon, FunnelIcon, ChartBarIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, ArrowUpIcon, ArrowDownIcon, ChevronUpDownIcon, CheckIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, TrashIcon, FunnelIcon, ChartBarIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, ArrowUpIcon, ArrowDownIcon, ChevronUpDownIcon, CheckIcon, PhotoIcon, EyeIcon } from '@heroicons/react/24/outline';
 import { PlusIcon } from '@heroicons/react/24/solid';
 import { Combobox } from '@headlessui/react';
 
 export const WorkItemPage = () => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { workItems, isLoadingFetch, isLoadingDelete, error } = useAppSelector((state) => state.work);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<WorkItemResponse | null>(null);
   const [filterDifficulty, setFilterDifficulty] = useState<DifficultyLevel | ''>('');
   const [filterName, setFilterName] = useState('');
@@ -43,6 +49,8 @@ export const WorkItemPage = () => {
   const [selectedWorkItemForRecords, setSelectedWorkItemForRecords] = useState<WorkItemResponse | null>(null);
   const [isRecordsModalOpen, setIsRecordsModalOpen] = useState(false);
   const [isBotChatOpen, setIsBotChatOpen] = useState(searchParams.get('chat') === '1');
+  const [mediaItem, setMediaItem] = useState<WorkItemResponse | null>(null);
+  const [mediaCovers, setMediaCovers] = useState<Record<string, { publicUrl: string; count: number }>>({});
 
   useEffect(() => {
     loadWorkItems();
@@ -53,8 +61,22 @@ export const WorkItemPage = () => {
     setCurrentPage(1);
   }, [filterDifficulty, filterName, filterStatus, filterDateFrom, filterDateTo]);
 
+  const loadMediaCovers = async () => {
+    try {
+      const covers = await mediaService.getCovers();
+      const next: Record<string, { publicUrl: string; count: number }> = {};
+      covers.forEach((cover) => {
+        next[cover.workItemId] = { publicUrl: cover.publicUrl, count: cover.count };
+      });
+      setMediaCovers(next);
+    } catch {
+      setMediaCovers({});
+    }
+  };
+
   const loadWorkItems = () => {
     dispatch(fetchWorkItems(filterDifficulty || undefined));
+    void loadMediaCovers();
   };
 
   const handleCreate = () => {
@@ -64,6 +86,10 @@ export const WorkItemPage = () => {
     setTimeout(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 100);
+  };
+
+  const handleViewDetail = (item: WorkItemResponse) => {
+    navigate(`/work/items/${item.id}`);
   };
 
   const handleEdit = (item: WorkItemResponse) => {
@@ -291,14 +317,6 @@ export const WorkItemPage = () => {
     return date.toLocaleDateString('vi-VN');
   };
 
-  const formatDateTime = (dateString?: string): string => {
-    if (!dateString) return '-';
-    const date = new Date(dateString);
-    return date.toLocaleString('vi-VN');
-  };
-
-  const formatCreatedSource = (source?: string): string => (source === 'cua' ? 'Cua' : 'Admin');
-
   const formatDifficultyLevel = (level: string): string => {
     if (!level) return level;
     return level.charAt(0).toUpperCase() + level.slice(1);
@@ -368,39 +386,30 @@ export const WorkItemPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 font-medium whitespace-nowrap">Quản lý sản phẩm</span>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Quản lý sản phẩm</h1>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:gap-3 w-full sm:w-auto">
-            <button
-              onClick={openBotChat}
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-11 px-3 sm:px-5 py-2.5 sm:py-3 bg-white dark:bg-gray-800 text-blue-700 dark:text-blue-300 text-sm sm:text-base font-semibold rounded-xl border border-blue-200 dark:border-blue-700 shadow-sm hover:bg-blue-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-            >
-              <CuaIcon className="h-6 w-6 flex-shrink-0" />
-              <span>Chat với Cua</span>
-            </button>
-            <button
-              onClick={handleCreate}
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2.5 min-h-11 px-3 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 sm:transform sm:hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-            >
-              <PlusIcon className="w-5 h-5 flex-shrink-0" />
-              <span className="truncate">Thêm sản phẩm</span>
-            </button>
-          </div>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Sản phẩm' }]}
+          eyebrow="Xưởng"
+          title="Sản phẩm"
+          description="Danh sách sản phẩm, tiến độ, ảnh và chat với Cua."
+          icon={<AppIcon name="products" className="h-10 w-10" />}
+          actions={
+            <>
+              <button type="button" onClick={openBotChat} className={heroSecondaryAction}>
+                <CuaIcon className="h-6 w-6 flex-shrink-0" />
+                Chat với Cua
+              </button>
+              <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
+                <PlusIcon className="h-5 w-5 flex-shrink-0" />
+                Thêm sản phẩm
+              </button>
+            </>
+          }
+        />
 
         {/* Form - Show above filter when open */}
         {isFormOpen && (
-          <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-gray-900/50 p-6">
+          <div className={`mb-5 p-3 sm:p-6 ${pageSurfaceClass}`}>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               {selectedItem ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
             </h2>
@@ -415,8 +424,21 @@ export const WorkItemPage = () => {
 
         {/* Filter - Hide when form is open */}
         {!isFormOpen && (
-          <div className="mb-4 lg:mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-5">
+          <div className={`mb-4 p-3 sm:p-4 ${pageSurfaceClass}`}>
+          <button
+            type="button"
+            className="mb-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 md:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            onClick={() => setMobileFiltersOpen((open) => !open)}
+          >
+            <FunnelIcon className="h-4 w-4" />
+            {mobileFiltersOpen ? 'Ẩn bộ lọc' : 'Bộ lọc'}
+            {[filterDifficulty, filterStatus, filterDateFrom, filterDateTo].filter(Boolean).length > 0 && (
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+                {[filterDifficulty, filterStatus, filterDateFrom, filterDateTo].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-5">
             <div>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
                 <MagnifyingGlassIcon className="w-3.5 h-3.5" />
@@ -438,7 +460,7 @@ export const WorkItemPage = () => {
                 <div className="relative">
                   <div className="relative w-full">
                     <Combobox.Input
-                      className="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
+                      className="w-full min-h-11 pl-4 pr-10 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
                       displayValue={(item: WorkItemResponse | null) => item ? item.name : filterNameQuery}
                       onChange={(event) => {
                         const value = event.target.value;
@@ -498,7 +520,7 @@ export const WorkItemPage = () => {
                 </div>
               </Combobox>
             </div>
-            <div>
+            <div className={mobileFiltersOpen ? '' : 'hidden md:block'}>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
                 <ChartBarIcon className="w-3.5 h-3.5" />
                 Độ khó
@@ -507,7 +529,7 @@ export const WorkItemPage = () => {
                 <select
                   value={filterDifficulty}
                   onChange={(e) => setFilterDifficulty(e.target.value as DifficultyLevel | '')}
-                  className="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200 appearance-none cursor-pointer"
+                  className="w-full min-h-11 pl-4 pr-10 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200 appearance-none cursor-pointer"
                 >
                   <option value="">Tất cả</option>
                   <option value="dễ">Dễ</option>
@@ -521,7 +543,7 @@ export const WorkItemPage = () => {
                 </div>
               </div>
             </div>
-            <div>
+            <div className={mobileFiltersOpen ? '' : 'hidden md:block'}>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
                 <FunnelIcon className="w-3.5 h-3.5" />
                 Trạng thái
@@ -530,7 +552,7 @@ export const WorkItemPage = () => {
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value as 'Tạo mới' | 'Đang sản xuất' | 'Hoàn thành' | '')}
-                  className="w-full pl-4 pr-10 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200 appearance-none cursor-pointer"
+                  className="w-full min-h-11 pl-4 pr-10 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200 appearance-none cursor-pointer"
                 >
                   <option value="">Tất cả</option>
                   <option value="Tạo mới">Tạo mới</option>
@@ -544,7 +566,7 @@ export const WorkItemPage = () => {
                 </div>
               </div>
             </div>
-            <div>
+            <div className={mobileFiltersOpen ? '' : 'hidden md:block'}>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
                 <ChartBarIcon className="w-3.5 h-3.5" />
                 Ngày xuất hàng từ
@@ -553,10 +575,10 @@ export const WorkItemPage = () => {
                 type="date"
                 value={filterDateFrom}
                 onChange={(e) => setFilterDateFrom(e.target.value)}
-                className="w-full pl-4 pr-4 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
+                className="w-full min-h-11 pl-4 pr-4 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
               />
             </div>
-            <div>
+            <div className={mobileFiltersOpen ? '' : 'hidden md:block'}>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
                 <ChartBarIcon className="w-3.5 h-3.5" />
                 Ngày xuất hàng đến
@@ -565,7 +587,7 @@ export const WorkItemPage = () => {
                 type="date"
                 value={filterDateTo}
                 onChange={(e) => setFilterDateTo(e.target.value)}
-                className="w-full pl-4 pr-4 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
+                className="w-full min-h-11 pl-4 pr-4 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
               />
             </div>
           </div>
@@ -622,7 +644,7 @@ export const WorkItemPage = () => {
         )}
 
         <LoadingOverlay isLoading={isLoadingFetch}>
-          <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+          <div className={`${pageSurfaceClass} overflow-hidden`}>
             {filteredItems.length === 0 && !isLoadingFetch ? (
               <div className="p-12 text-center">
                 <p className="text-sm text-gray-500">Không có sản phẩm nào</p>
@@ -635,12 +657,30 @@ export const WorkItemPage = () => {
                   <div
                     key={item.id}
                     onClick={() => handleRowClick(item)}
-                    className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm cursor-pointer hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
+                    className="cursor-pointer rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-700"
                   >
                     {/* Header: Name, Product Code and Actions */}
                     <div className="flex items-start justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
-                      <div className="flex-1 pr-2">
-                        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                      <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
+                        {mediaCovers[item.id]?.publicUrl && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMediaItem(item);
+                            }}
+                            className="flex-shrink-0"
+                            aria-label="Ảnh sản phẩm"
+                          >
+                            <img
+                              src={mediaCovers[item.id].publicUrl}
+                              alt=""
+                              className="h-16 w-16 rounded-lg object-cover"
+                            />
+                          </button>
+                        )}
+                        <div className="min-w-0">
+                        <h3 className="text-base font-semibold leading-snug text-gray-900 dark:text-gray-100">
                           {item.name}
                         </h3>
                         {item.productCode && (
@@ -653,23 +693,47 @@ export const WorkItemPage = () => {
                             Cỡ {item.size}
                           </span>
                         )}
+                        </div>
                       </div>
-                      <div className="flex gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          onClick={() => handleEdit(item)}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-500 p-1"
-                          aria-label="Edit"
-                        >
-                          <PencilIcon className="w-5 h-5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(item.id)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-500 p-1"
-                          aria-label="Delete"
-                        >
-                          <TrashIcon className="w-5 h-5" />
-                        </button>
-                      </div>
+                    </div>
+
+                    <div className="mb-3 grid grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => handleViewDetail(item)}
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 text-sm font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                        aria-label="Xem chi tiết"
+                      >
+                        <EyeIcon className="h-4 w-4" />
+                        Chi tiết
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMediaItem(item)}
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 text-sm font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                        aria-label="Ảnh sản phẩm"
+                      >
+                        <PhotoIcon className="h-4 w-4" />
+                        Ảnh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white text-sm font-semibold text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
+                        aria-label="Edit"
+                      >
+                        <PencilIcon className="h-4 w-4" />
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300"
+                        aria-label="Delete"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                        Xóa
+                      </button>
                     </div>
 
                     {/* Details */}
@@ -725,12 +789,6 @@ export const WorkItemPage = () => {
                         <span className="text-gray-500 dark:text-gray-400">Mối hàn/SP:</span>
                         <span className="text-gray-900 dark:text-gray-100">{item.weldsPerItem}</span>
                       </div>
-                      {item.weight !== undefined && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-500 dark:text-gray-400">Cân nặng:</span>
-                          <span className="text-gray-900 dark:text-gray-100 font-medium">{item.weight.toFixed(2)} kg</span>
-                        </div>
-                      )}
                       <div className="flex justify-between items-center">
                         <span className="text-gray-500 dark:text-gray-400">Trạng thái:</span>
                         <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeColor(item.status)}`}>
@@ -745,14 +803,6 @@ export const WorkItemPage = () => {
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <span className="text-gray-500 dark:text-gray-400">Tạo bởi:</span>
-                        <span className="text-gray-900 dark:text-gray-100 font-medium">{formatCreatedSource(item.createdSource)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-500 dark:text-gray-400">Ngày tạo:</span>
-                        <span className="text-gray-900 dark:text-gray-100">{formatDateTime(item.createdAt)}</span>
-                      </div>
                     </div>
                   </div>
                 ))}
@@ -802,9 +852,6 @@ export const WorkItemPage = () => {
                     <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       Mối hàn/SP
                     </th>
-                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Cân nặng (kg)
-                    </th>
                     <th 
                       className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none"
                       onClick={() => handleSort('status')}
@@ -816,12 +863,6 @@ export const WorkItemPage = () => {
                       onClick={() => handleSort('estimatedDeliveryDate')}
                     >
                       Ngày ước tính xuất hàng {getSortIcon('estimatedDeliveryDate')}
-                    </th>
-                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Tạo bởi
-                    </th>
-                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Ngày tạo
                     </th>
                     <th className="px-4 lg:px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       Thao tác
@@ -836,7 +877,30 @@ export const WorkItemPage = () => {
                       className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
                     >
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {item.name}
+                        <div className="flex items-center gap-3">
+                          {mediaCovers[item.id]?.publicUrl ? (
+                            <img src={mediaCovers[item.id].publicUrl} alt="" className="h-10 w-10 rounded-md object-cover" />
+                          ) : (
+                            <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-gray-100 text-gray-400 dark:bg-gray-700">
+                              <PhotoIcon className="h-5 w-5" />
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className="truncate">{item.name}</div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleViewDetail(item);
+                              }}
+                              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300"
+                              aria-label="Xem chi tiết"
+                            >
+                              <EyeIcon className="h-3.5 w-3.5" />
+                              Chi tiết
+                            </button>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 font-mono">
                         {item.productCode || '-'}
@@ -887,9 +951,6 @@ export const WorkItemPage = () => {
                         {item.weldsPerItem}
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        {item.weight !== undefined ? `${item.weight.toFixed(2)} kg` : '-'}
-                      </td>
-                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeColor(item.status)}`}>
                           {item.status}
                         </span>
@@ -903,14 +964,24 @@ export const WorkItemPage = () => {
                           '-'
                         )}
                       </td>
-                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        {formatCreatedSource(item.createdSource)}
-                      </td>
-                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        {formatDateTime(item.createdAt)}
-                      </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleViewDetail(item)}
+                            className="text-blue-600 hover:text-blue-900"
+                            aria-label="Xem chi tiết"
+                            title="Xem chi tiết"
+                          >
+                            <EyeIcon className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setMediaItem(item)}
+                            className="text-blue-600 hover:text-blue-900"
+                            aria-label="Ảnh sản phẩm"
+                          >
+                            <PhotoIcon className="w-4 h-4" />
+                          </button>
                           <button
                             onClick={() => handleEdit(item)}
                             className="text-blue-600 hover:text-blue-900"
@@ -990,6 +1061,14 @@ export const WorkItemPage = () => {
           <ProductBotChatPanel
             onClose={closeBotChat}
             onCreated={loadWorkItems}
+          />
+        )}
+
+        {mediaItem && (
+          <ProductMediaPanel
+            workItem={mediaItem}
+            onClose={() => setMediaItem(null)}
+            onChanged={() => void loadMediaCovers()}
           />
         )}
       </div>
