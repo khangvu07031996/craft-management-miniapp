@@ -13,6 +13,7 @@ import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 import { WorkTypePage } from './pages/WorkTypePage';
 import { WorkItemPage } from './pages/WorkItemPage';
 import { WorkItemDetailPage } from './pages/WorkItemDetailPage';
+import { MaterialIntakePage } from './pages/MaterialIntakePage';
 import { WorkRecordPage } from './pages/WorkRecordPage';
 import { MonthlySalaryPage } from './pages/MonthlySalaryPage';
 import { WorkReportPage } from './pages/WorkReportPage';
@@ -90,6 +91,16 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute>
                   <WorkItemPage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/materials"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <MaterialIntakePage />
                 </AdminRoute>
               </ProtectedRoute>
             }
