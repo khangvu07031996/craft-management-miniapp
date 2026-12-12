@@ -23,6 +23,11 @@ import { CalculationType } from '../../types/work.types';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 
+const OVERTIME_CAP_EXCEEDED_TEXT = 'đang vượt quá tổng số lượng tăng ca còn lại';
+
+const overtimeCapExceededMessage = (overtimeQuantity: number) =>
+  `Số lượng tăng ca ${overtimeQuantity} SP của bạn đang vượt quá tổng số lượng tăng ca còn lại`;
+
 interface WorkRecordFormProps {
   workRecord?: WorkRecordResponse | null;
   onCancel: () => void;
@@ -365,7 +370,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
             const remainingOvertime = maxOvertimeQuantity - totalOvertimeQuantityMade;
             
             if (currentOvertimeQuantity > remainingOvertime) {
-              newErrors.overtimeQuantity = `Số lượng tăng ca (${currentOvertimeQuantity} SP) vượt quá số lượng được tăng ca còn lại (${Math.max(0, remainingOvertime)} SP). Đã tăng ca: ${totalOvertimeQuantityMade} SP / Cho phép: ${maxOvertimeQuantity} SP`;
+              newErrors.overtimeQuantity = overtimeCapExceededMessage(currentOvertimeQuantity);
             } else if (newTotal > selectedWorkItem.totalQuantity) {
               // Set error in overtimeQuantity field
               newErrors.overtimeQuantity = `Tổng số lượng (${totalQuantityMade} + ${newQuantity} = ${newTotal} SP) vượt quá số lượng cần làm (${selectedWorkItem.totalQuantity} SP). Số lượng còn lại: ${remaining} SP`;
@@ -374,7 +379,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
               if (
                 newErrors.overtimeQuantity &&
                 (newErrors.overtimeQuantity.includes('vượt quá số lượng cần làm') ||
-                  newErrors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))
+                  newErrors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))
               ) {
                 delete newErrors.overtimeQuantity;
               }
@@ -384,7 +389,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
             if (
               newErrors.overtimeQuantity &&
               (newErrors.overtimeQuantity.includes('vượt quá số lượng cần làm') ||
-                newErrors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))
+                newErrors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))
             ) {
               delete newErrors.overtimeQuantity;
             }
@@ -403,7 +408,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
         if (
           newErrors.overtimeQuantity &&
           (newErrors.overtimeQuantity.includes('vượt quá số lượng cần làm') ||
-            newErrors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))
+            newErrors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))
         ) {
           delete newErrors.overtimeQuantity;
         }
@@ -532,7 +537,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
           const remainingOvertime = maxOvertimeQuantity - totalOvertimeQuantityMade;
           
           if (currentOvertimeQuantity > remainingOvertime) {
-            newErrors.overtimeQuantity = `Số lượng tăng ca (${currentOvertimeQuantity} SP) vượt quá số lượng được tăng ca còn lại (${Math.max(0, remainingOvertime)} SP). Đã tăng ca: ${totalOvertimeQuantityMade} SP / Cho phép: ${maxOvertimeQuantity} SP`;
+            newErrors.overtimeQuantity = overtimeCapExceededMessage(currentOvertimeQuantity);
           } else if (newTotal > selectedWorkItem.totalQuantity) {
             newErrors.overtimeQuantity = `Tổng số lượng (${totalQuantityMade} + ${newQuantity} = ${newTotal} SP) vượt quá số lượng cần làm (${selectedWorkItem.totalQuantity} SP). Số lượng còn lại: ${remaining} SP`;
           }
@@ -569,7 +574,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
           if (
             !newErrors.overtimeQuantity ||
             (!newErrors.overtimeQuantity.includes('vượt quá số lượng cần làm') &&
-              !newErrors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))
+              !newErrors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))
           ) {
             newErrors.overtimeQuantity = 'Số lượng hàng tăng ca là bắt buộc và phải lớn hơn 0';
           }
@@ -579,7 +584,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
             if (
               !newErrors.overtimeQuantity ||
               (!newErrors.overtimeQuantity.includes('vượt quá số lượng cần làm') &&
-                !newErrors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))
+                !newErrors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))
             ) {
               newErrors.overtimeQuantity = 'Số lượng hàng tăng ca phải là số nguyên lớn hơn hoặc bằng 1';
             }
@@ -605,7 +610,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
       (errors.quantity && (errors.quantity.includes('vượt quá số lượng còn lại') || errors.quantity.includes('vượt quá số giờ còn lại'))) ||
       (errors.overtimeQuantity &&
         (errors.overtimeQuantity.includes('vượt quá số lượng cần làm') ||
-          errors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))) ||
+          errors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))) ||
       (errors.overtimeHours && errors.overtimeHours.includes('vượt quá 24 giờ'))
     );
   }, [errors]);
@@ -621,7 +626,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
       (validationResult.errors.quantity && (validationResult.errors.quantity.includes('vượt quá số lượng còn lại') || validationResult.errors.quantity.includes('vượt quá số giờ còn lại'))) ||
       (validationResult.errors.overtimeQuantity &&
         (validationResult.errors.overtimeQuantity.includes('vượt quá số lượng cần làm') ||
-          validationResult.errors.overtimeQuantity.includes('vượt quá số lượng được tăng ca'))) ||
+          validationResult.errors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT))) ||
       (validationResult.errors.overtimeHours && validationResult.errors.overtimeHours.includes('vượt quá 24 giờ'));
 
     // If there are critical errors (quantity/hours exceeded), show modal and prevent submit
@@ -661,7 +666,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
         if (currentOvertimeQuantity > remainingOvertime) {
           setErrors((prev) => ({
             ...prev,
-            overtimeQuantity: `Số lượng tăng ca (${currentOvertimeQuantity} SP) vượt quá số lượng được tăng ca còn lại (${Math.max(0, remainingOvertime)} SP). Đã tăng ca: ${totalOvertimeQuantityMade} SP / Cho phép: ${maxOvertimeQuantity} SP`,
+            overtimeQuantity: overtimeCapExceededMessage(currentOvertimeQuantity),
           }));
           setShowQuantityExceedModal(true);
           return;
@@ -747,7 +752,7 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
       onSuccess();
     } catch (error: any) {
       const message = error?.payload || error?.message || 'Có lỗi xảy ra khi lưu công việc';
-      if (typeof message === 'string' && message.includes('vượt quá số lượng được tăng ca')) {
+      if (typeof message === 'string' && message.includes(OVERTIME_CAP_EXCEEDED_TEXT)) {
         setErrors((prev) => ({ ...prev, overtimeQuantity: message, submit: message }));
         setShowQuantityExceedModal(true);
       } else {
@@ -1480,9 +1485,9 @@ export const WorkRecordForm = ({ workRecord, onCancel, onSuccess, isEmployee = f
                               {errors.quantity}
                             </span>
                           </>
-                        ) : errors.overtimeQuantity && errors.overtimeQuantity.includes('vượt quá số lượng được tăng ca') ? (
+                        ) : errors.overtimeQuantity && errors.overtimeQuantity.includes(OVERTIME_CAP_EXCEEDED_TEXT) ? (
                           <>
-                            Số lượng tăng ca vượt quá số lượng được tăng ca còn lại của sản phẩm. Vui lòng điều chỉnh số lượng tăng ca cho phù hợp.
+                            Số lượng tăng ca của bạn đang vượt quá tổng số lượng tăng ca còn lại. Vui lòng điều chỉnh số lượng tăng ca cho phù hợp.
                             <br />
                             <span className="mt-2 inline-block text-xs text-gray-600 dark:text-gray-400 font-medium">
                               {errors.overtimeQuantity}

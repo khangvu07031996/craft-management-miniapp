@@ -16,6 +16,50 @@ interface WorkItemFormProps {
   onSuccess: (action: 'create' | 'update') => void;
 }
 
+const DEFAULT_OVERTIME_RATIO = '4' as const;
+
+const OVERTIME_RATIO_OPTIONS = [
+  { value: '4', label: '1/4 tổng số lượng (mặc định)' },
+  { value: '3', label: '1/3 tổng số lượng' },
+  { value: '5', label: '1/5 tổng số lượng' },
+  { value: '2', label: '1/2 tổng số lượng' },
+  { value: '6', label: '1/6 tổng số lượng' },
+  { value: '8', label: '1/8 tổng số lượng' },
+  { value: 'custom', label: 'Tùy chỉnh' },
+] as const;
+
+type OvertimeRatioDivisor = (typeof OVERTIME_RATIO_OPTIONS)[number]['value'];
+
+const calcMaxOvertimeFromRatio = (totalQuantity: string, divisor: OvertimeRatioDivisor): string => {
+  if (divisor === 'custom') {
+    return '';
+  }
+  const qty = parseInt(totalQuantity, 10);
+  const ratio = parseInt(divisor, 10);
+  if (!Number.isFinite(qty) || qty < 0 || !Number.isFinite(ratio) || ratio <= 0) {
+    return '';
+  }
+  return String(Math.floor(qty / ratio));
+};
+
+const inferOvertimeRatio = (totalQuantity?: number, maxOvertimeQuantity?: number): OvertimeRatioDivisor => {
+  const total = Number(totalQuantity) || 0;
+  const maxOvertime = Number(maxOvertimeQuantity);
+  if (!Number.isFinite(maxOvertime) || maxOvertime < 0) {
+    return DEFAULT_OVERTIME_RATIO;
+  }
+  if (total <= 0) {
+    return maxOvertime === 0 ? DEFAULT_OVERTIME_RATIO : 'custom';
+  }
+  for (const option of OVERTIME_RATIO_OPTIONS) {
+    if (option.value === 'custom') continue;
+    if (Math.floor(total / parseInt(option.value, 10)) === maxOvertime) {
+      return option.value;
+    }
+  }
+  return 'custom';
+};
+
 export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProps) => {
   const dispatch = useAppDispatch();
   const { isLoadingCreate, isLoadingUpdate } = useAppSelector((state) => state.work);
@@ -37,6 +81,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     maxOvertimeQuantity: '',
   });
   const [maxOvertimeTouched, setMaxOvertimeTouched] = useState(false);
+  const [overtimeRatioDivisor, setOvertimeRatioDivisor] = useState<OvertimeRatioDivisor>(DEFAULT_OVERTIME_RATIO);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   
@@ -82,7 +127,12 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: workItem.weight !== undefined ? workItem.weight.toString() : '',
         maxOvertimeQuantity: (workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)).toString(),
       });
-      setMaxOvertimeTouched(true);
+      const inferredRatio = inferOvertimeRatio(
+        workItem.totalQuantity,
+        workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)
+      );
+      setOvertimeRatioDivisor(inferredRatio);
+      setMaxOvertimeTouched(inferredRatio === 'custom');
     } else {
       setFormData({
         description: '',
@@ -96,6 +146,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: '',
         maxOvertimeQuantity: '0',
       });
+      setOvertimeRatioDivisor(DEFAULT_OVERTIME_RATIO);
       setMaxOvertimeTouched(false);
     }
   }, [workItem]);
@@ -198,16 +249,32 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+
+    if (name === 'overtimeRatioDivisor') {
+      const nextRatio = value as OvertimeRatioDivisor;
+      setOvertimeRatioDivisor(nextRatio);
+      if (nextRatio === 'custom') {
+        setMaxOvertimeTouched(true);
+      } else {
+        setMaxOvertimeTouched(false);
+        setFormData((prev) => ({
+          ...prev,
+          maxOvertimeQuantity: calcMaxOvertimeFromRatio(prev.totalQuantity, nextRatio),
+        }));
+      }
+      return;
+    }
+
     setFormData((prev) => {
       const next = { ...prev, [name]: value };
-      if (name === 'totalQuantity' && !maxOvertimeTouched) {
-        const qty = parseInt(value, 10);
-        next.maxOvertimeQuantity = Number.isFinite(qty) && qty >= 0 ? String(Math.floor(qty / 4)) : '';
+      if (name === 'totalQuantity' && !maxOvertimeTouched && overtimeRatioDivisor !== 'custom') {
+        next.maxOvertimeQuantity = calcMaxOvertimeFromRatio(value, overtimeRatioDivisor);
       }
       return next;
     });
     if (name === 'maxOvertimeQuantity') {
       setMaxOvertimeTouched(true);
+      setOvertimeRatioDivisor('custom');
     }
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
@@ -544,6 +611,27 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         </div>
 
         <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            Tỷ lệ tăng ca mặc định
+          </label>
+          <select
+            name="overtimeRatioDivisor"
+            value={overtimeRatioDivisor}
+            onChange={handleChange}
+            className="w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
+          >
+            {OVERTIME_RATIO_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Chọn 1/3, 1/4, 1/5... để tự tính số lượng được tăng ca. Có thể sửa số lượng bên dưới.
+          </p>
+        </div>
+
+        <div>
           <Input
             label="Số lượng được tăng ca"
             type="number"
@@ -556,7 +644,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             min="0"
           />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Mặc định bằng 1/4 tổng số lượng cần làm. Có thể sửa giá trị này.
+            {overtimeRatioDivisor === 'custom'
+              ? 'Đang dùng số lượng tùy chỉnh.'
+              : `Đang tính bằng 1/${overtimeRatioDivisor} tổng số lượng cần làm.`}
           </p>
         </div>
 

@@ -364,6 +364,7 @@ export const WorkItemPage = () => {
               {selectedItem ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
             </h2>
             <WorkItemForm
+              key={selectedItem?.id ?? 'create'}
               workItem={selectedItem}
               onCancel={handleFormCancel}
               onSuccess={handleFormSuccess}
