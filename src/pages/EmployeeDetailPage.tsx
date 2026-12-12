@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchEmployeeById, clearCurrentEmployee } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { EmployeeProfileSection } from '../components/employees/EmployeeProfileSection';
 import { EmployeePersonalInfoSection } from '../components/employees/EmployeePersonalInfoSection';
 import { EmployeeAddressSection } from '../components/employees/EmployeeAddressSection';
 import { EmployeeSalarySection } from '../components/employees/EmployeeSalarySection';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
 
 export const EmployeeDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -54,24 +55,18 @@ export const EmployeeDetailPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <Link to="/employees" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-            Nhân viên
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 font-medium whitespace-nowrap">Hồ sơ</span>
-        </div>
-
-        {/* Page Title */}
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Hồ sơ</h1>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[
+            { label: 'Trang chủ', to: '/dashboard' },
+            { label: 'Nhân viên', to: '/employees' },
+            { label: 'Hồ sơ' },
+          ]}
+          eyebrow="Nhân sự"
+          title={`${currentEmployee.firstName} ${currentEmployee.lastName}`.trim() || 'Hồ sơ'}
+          description={currentEmployee.department || 'Thông tin cá nhân, lương và địa chỉ.'}
+          icon={<AppIcon name="employees" className="h-10 w-10" />}
+        />
 
         {/* Profile Section */}
         <div className="mb-6">

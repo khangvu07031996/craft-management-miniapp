@@ -19,6 +19,8 @@ import { ResetPasswordModal } from '../users/ResetPasswordModal';
 import { Button } from '../common/Button';
 import { calculateWorkingDuration } from '../../utils/date';
 import { PencilIcon, TrashIcon, ArrowsUpDownIcon, MagnifyingGlassIcon, ArrowUpIcon, ArrowDownIcon, UserPlusIcon, KeyIcon } from '@heroicons/react/24/outline';
+import { mediaService } from '../../services/media.service';
+import { EmployeeAvatar } from './EmployeeAvatar';
 
 interface EmployeeListProps {
   hideControls?: boolean;
@@ -38,6 +40,27 @@ export const EmployeeList = ({ hideControls = false }: EmployeeListProps) => {
   const [employeeForAccount, setEmployeeForAccount] = useState<EmployeeResponse | null>(null);
   const [employeeForPasswordReset, setEmployeeForPasswordReset] = useState<EmployeeResponse | null>(null);
   const [searchValue, setSearchValue] = useState(filters.name || '');
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    mediaService
+      .getEmployeeAvatars()
+      .then((items) => {
+        if (cancelled) return;
+        const next: Record<string, string> = {};
+        items.forEach((item) => {
+          next[item.employeeId] = item.publicUrl;
+        });
+        setAvatars(next);
+      })
+      .catch(() => {
+        if (!cancelled) setAvatars({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [employees]);
 
   const handleCreate = () => {
     setSelectedEmployee(null);
@@ -99,14 +122,23 @@ export const EmployeeList = ({ hideControls = false }: EmployeeListProps) => {
     dispatch(clearCurrentEmployee());
   };
 
-  const handleModalSubmit = async (data: CreateEmployeeDto | UpdateEmployeeDto) => {
+  const handleModalSubmit = async (data: CreateEmployeeDto | UpdateEmployeeDto, photo?: File | null) => {
     try {
+      let employeeId = selectedEmployee?.id;
       if (selectedEmployee) {
         await dispatch(
           updateEmployee({ id: selectedEmployee.id, employeeData: data as UpdateEmployeeDto })
         ).unwrap();
       } else {
-        await dispatch(createEmployee(data as CreateEmployeeDto)).unwrap();
+        const created = await dispatch(createEmployee(data as CreateEmployeeDto)).unwrap();
+        employeeId = created.id;
+      }
+      if (photo && employeeId) {
+        try {
+          await mediaService.uploadEmployeeAvatar(employeeId, photo);
+        } catch (photoError: any) {
+          alert(photoError?.response?.data?.message || photoError?.message || 'Đã lưu nhân viên nhưng chưa lưu được ảnh');
+        }
       }
       setIsModalOpen(false);
       setSelectedEmployee(null);
@@ -195,11 +227,6 @@ export const EmployeeList = ({ hideControls = false }: EmployeeListProps) => {
       );
   }
 
-  // Get initials for avatar
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
-  };
-
   // Get status badge color
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -251,16 +278,20 @@ export const EmployeeList = ({ hideControls = false }: EmployeeListProps) => {
             {employees.map((employee) => (
               <div
                 key={employee.id}
-                className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm"
+                className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800"
               >
                 {/* Header: Avatar and Name */}
                 <div className="mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
                   {/* Row 1: Avatar + Name + Email */}
                   <div className="flex items-start gap-3 mb-3">
                     <div className="flex-shrink-0 h-12 w-12">
-                      <div className="h-12 w-12 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-semibold">
-                        {getInitials(employee.firstName, employee.lastName)}
-                      </div>
+                      <EmployeeAvatar
+                        firstName={employee.firstName}
+                        lastName={employee.lastName}
+                        publicUrl={avatars[employee.id]}
+                        className="h-12 w-12"
+                        textClassName="text-sm"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <button
@@ -392,9 +423,13 @@ export const EmployeeList = ({ hideControls = false }: EmployeeListProps) => {
                     <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-9 w-9">
-                          <div className="h-9 w-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-semibold">
-                            {getInitials(employee.firstName, employee.lastName)}
-                          </div>
+                          <EmployeeAvatar
+                            firstName={employee.firstName}
+                            lastName={employee.lastName}
+                            publicUrl={avatars[employee.id]}
+                            className="h-9 w-9"
+                            textClassName="text-xs"
+                          />
                         </div>
                         <div className="ml-3">
                           <button

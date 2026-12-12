@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchEmployees, setPagination, setFilters, createEmployee, updateEmployee, clearCurrentEmployee } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, heroPrimaryAction, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { EmployeeList } from '../components/employees/EmployeeList';
 import { Pagination } from '../components/employees/Pagination';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingOverlay } from '../components/common/LoadingOverlay';
 import { EmployeeModal } from '../components/employees/EmployeeModal';
-import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { PlusIcon } from '@heroicons/react/24/solid';
 import type { CreateEmployeeDto, UpdateEmployeeDto, EmployeeResponse } from '../types/employee.types';
+import { mediaService } from '../services/media.service';
+import { prepareProductPhoto } from '../components/work/ProductPhotoPicker';
 
 export const EmployeeListPage = () => {
   const dispatch = useAppDispatch();
@@ -77,12 +81,22 @@ export const EmployeeListPage = () => {
     dispatch(clearCurrentEmployee());
   };
 
-  const handleModalSubmit = async (data: CreateEmployeeDto | UpdateEmployeeDto) => {
+  const handleModalSubmit = async (data: CreateEmployeeDto | UpdateEmployeeDto, photo?: File | null) => {
     try {
+      let employeeId = selectedEmployee?.id;
       if (selectedEmployee) {
         await dispatch(updateEmployee({ id: selectedEmployee.id, employeeData: data as UpdateEmployeeDto })).unwrap();
       } else {
-        await dispatch(createEmployee(data as CreateEmployeeDto)).unwrap();
+        const created = await dispatch(createEmployee(data as CreateEmployeeDto)).unwrap();
+        employeeId = created.id;
+      }
+      if (photo && employeeId) {
+        try {
+          const prepared = await prepareProductPhoto(photo);
+          await mediaService.uploadEmployeeAvatar(employeeId, prepared);
+        } catch (photoError: any) {
+          alert(photoError?.response?.data?.message || photoError?.message || 'Đã lưu nhân viên nhưng chưa lưu được ảnh');
+        }
       }
       setIsModalOpen(false);
       setSelectedEmployee(null);
@@ -138,48 +152,38 @@ export const EmployeeListPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          {filters.department ? (
-            <>
-              <Link to="/employees" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-                Nhân viên
-              </Link>
-              <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-              <span className="text-gray-900 font-medium whitespace-nowrap">{filters.department}</span>
-            </>
-          ) : (
-            <span className="text-gray-900 font-medium whitespace-nowrap">Nhân viên</span>
-          )}
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={
+            filters.department
+              ? [
+                  { label: 'Trang chủ', to: '/dashboard' },
+                  { label: 'Nhân viên', to: '/employees' },
+                  { label: filters.department },
+                ]
+              : [{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Nhân viên' }]
+          }
+          eyebrow="Nhân sự"
+          title={filters.department || 'Nhân viên'}
+          description="Hồ sơ, ảnh đại diện và phòng ban của từng người."
+          icon={<AppIcon name="employees" className="h-10 w-10" />}
+          actions={
+            <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
+              <PlusIcon className="h-5 w-5" />
+              Thêm nhân viên
+            </button>
+          }
+        />
 
-        {/* Header with Title and Add Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Nhân viên</h1>
-          <button
-            onClick={handleCreate}
-            className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-          >
-            <PlusIcon className="w-5 h-5" />
-            <span>Thêm nhân viên</span>
-          </button>
-        </div>
-
-        {/* Search Bar */}
-        <div className="mb-4 lg:mb-6">
+        <div className={`mb-4 p-3 sm:p-4 ${pageSurfaceClass}`}>
           <div className="relative w-full max-w-md">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Tìm kiếm..."
               value={searchValue}
               onChange={handleSearchChange}
-              className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-400 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200"
+              className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-base text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 sm:text-sm"
             />
           </div>
         </div>
@@ -188,7 +192,7 @@ export const EmployeeListPage = () => {
 
         {/* Table Card */}
         <LoadingOverlay isLoading={isLoadingFetch}>
-          <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+          <div className={`${pageSurfaceClass} overflow-hidden`}>
             <EmployeeList hideControls={true} />
 
             {/* Pagination Footer */}

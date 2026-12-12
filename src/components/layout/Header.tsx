@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logout } from '../../store/slices/authSlice';
 import { ChangePasswordModal } from '../auth/ChangePasswordModal';
+import { ChangeAvatarModal } from '../auth/ChangeAvatarModal';
+import { mediaService, type MediaAsset } from '../../services/media.service';
+import { AppIcon } from '../icons/AppIcon';
 import {
   Bars3Icon,
   BellIcon,
@@ -10,6 +13,7 @@ import {
   SunIcon,
   ChevronDownIcon,
   KeyIcon,
+  PhotoIcon,
 } from '@heroicons/react/24/outline';
 
 interface HeaderProps {
@@ -27,6 +31,27 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
   const { user } = useAppSelector((state) => state.auth);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
+  const [isChangeAvatarModalOpen, setIsChangeAvatarModalOpen] = useState(false);
+  const [avatar, setAvatar] = useState<MediaAsset | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setAvatar(null);
+      return;
+    }
+    let cancelled = false;
+    mediaService
+      .getMyAvatar()
+      .then((data) => {
+        if (!cancelled) setAvatar(data);
+      })
+      .catch(() => {
+        if (!cancelled) setAvatar(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.employeeId]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -37,6 +62,11 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
   const handleChangePassword = () => {
     setIsUserMenuOpen(false);
     setIsChangePasswordModalOpen(true);
+  };
+
+  const handleChangeAvatar = () => {
+    setIsUserMenuOpen(false);
+    setIsChangeAvatarModalOpen(true);
   };
 
   const getUserInitials = () => {
@@ -51,7 +81,8 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
       <div className="flex items-center justify-between h-full px-4 lg:px-6">
         {/* Left side - Menu and Toggle or Title for employee */}
         {hideMenu ? (
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
+            <AppIcon name="brand" className="h-8 w-8" />
             <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Bản ghi công việc</h1>
           </div>
         ) : (
@@ -63,6 +94,10 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
             >
               <Bars3Icon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
             </button>
+            <span className="inline-flex items-center gap-2 lg:hidden">
+              <AppIcon name="brand" className="h-8 w-8" />
+              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">Mỹ nghệ việt</span>
+            </span>
             {/* Toggle sidebar collapse for desktop */}
             <button
               onClick={onToggleCollapse}
@@ -102,9 +137,17 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
               className="flex items-center gap-2 lg:gap-2.5 px-1 lg:px-2 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               aria-label="User menu"
             >
-              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-semibold">
-                {getUserInitials()}
-              </div>
+              {avatar?.publicUrl ? (
+                <img
+                  src={avatar.publicUrl}
+                  alt=""
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-semibold">
+                  {getUserInitials()}
+                </div>
+              )}
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100 hidden lg:block">
                 {user ? `${user.firstName} ${user.lastName}` : 'Người dùng'}
               </span>
@@ -119,12 +162,28 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
                   onClick={() => setIsUserMenuOpen(false)}
                 ></div>
                 <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1.5 z-20">
-                  <div className="px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
-                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      {user ? `${user.firstName} ${user.lastName}` : 'Người dùng'}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{user?.email}</p>
+                  <div className="px-4 py-2.5 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
+                    {avatar?.publicUrl ? (
+                      <img src={avatar.publicUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center">
+                        {getUserInitials()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
+                        {user ? `${user.firstName} ${user.lastName}` : 'Người dùng'}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{user?.email}</p>
+                    </div>
                   </div>
+                  <button
+                    onClick={handleChangeAvatar}
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
+                  >
+                    <PhotoIcon className="w-4 h-4" />
+                    Đổi ảnh đại diện
+                  </button>
                   <button
                     onClick={handleChangePassword}
                     className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2"
@@ -149,6 +208,14 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
       <ChangePasswordModal
         isOpen={isChangePasswordModalOpen}
         onClose={() => setIsChangePasswordModalOpen(false)}
+      />
+      <ChangeAvatarModal
+        isOpen={isChangeAvatarModalOpen}
+        onClose={() => setIsChangeAvatarModalOpen(false)}
+        firstName={user?.firstName}
+        lastName={user?.lastName}
+        avatar={avatar}
+        onChanged={setAvatar}
       />
     </header>
   );
