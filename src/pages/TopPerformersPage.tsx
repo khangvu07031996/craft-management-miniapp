@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchEmployees } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { workReportService } from '../services/work.service';
 import { formatDate, getDefaultReportMonthYear } from '../utils/date';
@@ -12,10 +13,6 @@ import type {
   TopPerformerMetricKey,
   PayrollPeriodGranularity,
 } from '../types/work.types';
-import {
-  ChevronRightIcon,
-  TrophyIcon,
-} from '@heroicons/react/24/outline';
 
 const METRIC_LABELS: Record<TopPerformerMetricKey, string> = {
   totalQuantity: 'Tổng số lượng (ghi trên bản ghi)',
@@ -322,28 +319,16 @@ export const TopPerformersPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Top nhân viên</span>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Top nhân viên' }]}
+          eyebrow="Nhân sự"
+          title="Nhân viên tiêu biểu"
+          description="Xếp hạng riêng năng suất và chuyên cần. Không gộp thành một điểm chung."
+          icon={<AppIcon name="trophy" className="h-10 w-10" />}
+        />
 
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <TrophyIcon className="w-7 h-7 text-amber-500" />
-            Gợi ý nhân viên tiêu biểu
-          </h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 max-w-3xl leading-relaxed">
-            Xếp hạng theo từng chỉ tiêu trong kỳ chọn — nên đọc tách <strong>năng suất</strong> và{' '}
-            <strong>chuyên cần</strong>. Không gộp thành một điểm duy nhất (tránh bias giữa xưởng và VP).
-            Có thể lọc phòng ban và chỉ nhân viên có <strong>lương đã thanh toán trong kỳ</strong>.
-          </p>
-        </div>
-
-        <div className="mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md p-4 lg:p-6 space-y-4">
+        <div className={`mb-5 space-y-4 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
             Điều kiện
           </p>
@@ -631,7 +616,7 @@ export const TopPerformersPage = () => {
               return (
                 <div
                   key={metricKey}
-                  className="rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
+                  className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-700"
                 >
                   <div className="bg-gray-50 dark:bg-gray-800/90 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
                     <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{title}</h2>

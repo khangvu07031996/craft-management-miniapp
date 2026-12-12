@@ -22,7 +22,7 @@ export const EmployeeSalarySection = ({ employee }: EmployeeSalarySectionProps) 
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
       <div className="flex items-start justify-between mb-6">
         <h2 className="text-lg font-semibold text-gray-900">Lương</h2>
       </div>

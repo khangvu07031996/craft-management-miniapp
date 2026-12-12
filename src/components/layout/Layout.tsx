@@ -68,7 +68,7 @@ export const Layout = ({ children }: LayoutProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       {/* Backdrop overlay for mobile - only show if sidebar exists */}
       {!isEmployee && isSidebarOpen && (
         <div
@@ -107,7 +107,7 @@ export const Layout = ({ children }: LayoutProps) => {
       )}
       
       {/* Main content - adjust margin for employee (no sidebar) */}
-      <main className={`pt-14 min-h-screen p-4 lg:p-6 transition-all duration-300 dark:bg-gray-900 ${isEmployee ? 'lg:ml-0' : isCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
+      <main className={`pt-14 min-h-screen p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 lg:p-6 transition-all duration-300 dark:bg-slate-950 ${isEmployee ? 'lg:ml-0' : isCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}>
         {children}
       </main>
     </div>

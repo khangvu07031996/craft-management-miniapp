@@ -19,6 +19,7 @@ import { MonthlySalaryPage } from './pages/MonthlySalaryPage';
 import { WorkReportPage } from './pages/WorkReportPage';
 import { TopPerformersPage } from './pages/TopPerformersPage';
 import { OvertimeConfigPage } from './pages/OvertimeConfigPage';
+import { BeoQuotePage } from './pages/BeoQuotePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
@@ -151,6 +152,17 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute>
                   <WorkReportPage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/beo/quotes" element={<Navigate to="/thu-cong/quotes" replace />} />
+          <Route
+            path="/thu-cong/quotes"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <BeoQuotePage />
                 </AdminRoute>
               </ProtectedRoute>
             }

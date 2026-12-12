@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchWorkTypes, deleteWorkType } from '../store/slices/workSlice';
 import { WorkTypeForm } from '../components/work/WorkTypeForm';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, heroPrimaryAction, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { LoadingOverlay } from '../components/common/LoadingOverlay';
-import { PencilIcon, TrashIcon, BuildingOfficeIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, TrashIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import { PlusIcon } from '@heroicons/react/24/solid';
 import type { WorkTypeResponse, CalculationType } from '../types/work.types';
 
@@ -80,29 +81,22 @@ export const WorkTypePage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Quản lý Loại công việc</span>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Loại công việc' }]}
+          eyebrow="Xưởng"
+          title="Loại công việc"
+          description="Phòng ban, cách tính lương và đơn giá của từng loại việc."
+          icon={<AppIcon name="workTypes" className="h-10 w-10" />}
+          actions={
+            <button type="button" onClick={handleAdd} className={heroPrimaryAction}>
+              <PlusIcon className="h-5 w-5" />
+              Thêm loại công việc
+            </button>
+          }
+        />
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Quản lý Loại công việc</h1>
-          <button
-            onClick={handleAdd}
-            className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-          >
-            <PlusIcon className="w-5 h-5" />
-            <span>Thêm loại công việc</span>
-          </button>
-        </div>
-
-        {/* Filter */}
-        <div className="mb-4 lg:mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
+        <div className={`mb-4 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-5">
             <div>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
@@ -134,7 +128,7 @@ export const WorkTypePage = () => {
 
         {/* Form */}
         {showForm && (
-          <div className="mb-4 lg:mb-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-gray-900/50 p-4 lg:p-6">
+          <div className={`mb-4 p-4 lg:p-6 ${pageSurfaceClass}`}>
             <h2 className="text-base lg:text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               {selectedType ? 'Chỉnh sửa loại công việc' : 'Thêm loại công việc mới'}
             </h2>
@@ -148,7 +142,7 @@ export const WorkTypePage = () => {
 
         {/* Table */}
         <LoadingOverlay isLoading={isLoadingFetch}>
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-gray-900/50 overflow-hidden">
+          <div className={`${pageSurfaceClass} overflow-hidden`}>
             {filteredTypes.length === 0 && !isLoadingFetch ? (
               <div className="p-12 text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Không có loại công việc nào</p>

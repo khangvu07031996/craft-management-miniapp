@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchWorkTypes,
@@ -9,8 +8,10 @@ import {
 } from '../store/slices/workSlice';
 import { OvertimeConfigForm } from '../components/work/OvertimeConfigForm';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { PencilIcon, BuildingOfficeIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import type { WorkTypeResponse, OvertimeConfigResponse, CalculationType } from '../types/work.types';
 
 const formatCurrency = (amount: number) => {
@@ -112,24 +113,18 @@ export const OvertimeConfigPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Cấu hình Tăng ca</span>
-        </div>
-
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Cấu hình Tăng ca</h1>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Cấu hình tăng ca' }]}
+          eyebrow="Xưởng"
+          title="Cấu hình tăng ca"
+          description="Phần trăm tăng ca theo từng loại việc và phòng ban."
+          icon={<AppIcon name="overtime" className="h-10 w-10" />}
+        />
 
         {error && <ErrorMessage message={error} className="mb-4" />}
 
-        {/* Filter */}
-        <div className="mb-4 lg:mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
+        <div className={`mb-4 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-5">
             <div>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
@@ -160,7 +155,7 @@ export const OvertimeConfigPage = () => {
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className={`${pageSurfaceClass} overflow-hidden`}>
           {isLoading ? (
             <div className="p-12 text-center">
               <p className="text-gray-500">Đang tải...</p>

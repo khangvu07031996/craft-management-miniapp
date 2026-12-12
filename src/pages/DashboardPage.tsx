@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchDepartmentStats } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { DepartmentCard } from '../components/dashboard/DepartmentCard';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
 
 export const DashboardPage = () => {
   const dispatch = useAppDispatch();
@@ -22,20 +23,14 @@ export const DashboardPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Bảng điều khiển</span>
-        </div>
-
-        {/* Page Title */}
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Bảng điều khiển</h1>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Bảng điều khiển' }]}
+          eyebrow="Tổng quan"
+          title="Bảng điều khiển"
+          description="Xem số nhân viên theo từng phòng ban. Bấm vào thẻ để mở danh sách."
+          icon={<AppIcon name="dashboard" className="h-10 w-10" />}
+        />
 
         {error && <ErrorMessage message={error} className="mb-4" />}
 
@@ -49,7 +44,7 @@ export const DashboardPage = () => {
             <p className="text-gray-500 dark:text-gray-400">Không có dữ liệu phòng ban</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {departmentStats.map((stat) => (
               <DepartmentCard
                 key={stat.department}

@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchWorkRecords,
@@ -8,6 +7,8 @@ import {
 } from '../store/slices/workSlice';
 import { fetchEmployees } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, heroPrimaryAction, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { WorkRecordForm } from '../components/work/WorkRecordForm';
 import { WorkRecordList } from '../components/work/WorkRecordList';
 import { WorkRecordSummaryPanel } from '../components/work/WorkRecordSummaryPanel';
@@ -17,7 +18,7 @@ import { LoadingOverlay } from '../components/common/LoadingOverlay';
 import { Pagination } from '../components/employees/Pagination';
 import type { WorkRecordResponse } from '../types/work.types';
 import { UserRole } from '../types/auth.types';
-import { FunnelIcon, CalendarDaysIcon, UserGroupIcon, ChevronRightIcon, ArrowUpIcon, ArrowDownIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, CalendarDaysIcon, UserGroupIcon, ArrowUpIcon, ArrowDownIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { PlusIcon } from '@heroicons/react/24/solid';
 
 export const WorkRecordPage = () => {
@@ -251,31 +252,25 @@ export const WorkRecordPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 font-medium whitespace-nowrap">Nhập công việc</span>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Nhập công việc</h1>
-          <button
-            onClick={handleCreate}
-            className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-blue-800 hover:shadow-xl hover:shadow-blue-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full sm:w-auto"
-          >
-            <PlusIcon className="w-5 h-5" />
-            <span>Thêm công việc</span>
-          </button>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: isEmployee ? '/work/records' : '/dashboard' }, { label: 'Bản ghi công việc' }]}
+          eyebrow="Công việc"
+          title="Nhập công việc"
+          description="Ghi nhận sản phẩm đã làm, số lượng và tăng ca trong ngày."
+          icon={<AppIcon name="records" className="h-10 w-10" />}
+          actions={
+            <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
+              <PlusIcon className="h-5 w-5" />
+              Thêm công việc
+            </button>
+          }
+        />
 
         {error && <ErrorMessage message={error} className="mb-4" />}
 
         {isFormOpen && (
-          <div className="mb-4 lg:mb-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-gray-900/50 p-4 lg:p-6">
+          <div className={`mb-4 p-4 lg:p-6 ${pageSurfaceClass}`}>
             <h2 className="text-base lg:text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               {selectedRecord ? 'Chỉnh sửa công việc' : 'Thêm công việc mới'}
             </h2>
@@ -288,7 +283,7 @@ export const WorkRecordPage = () => {
           </div>
         )}
 
-        <div className="mb-4 lg:mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
+        <div className={`mb-4 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-5">
             <div>
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
@@ -412,7 +407,7 @@ export const WorkRecordPage = () => {
 
         {/* Total Amount Card */}
         {statusFilter !== 'all' && (
-          <div className="mb-4 lg:mb-6 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl border border-green-200 dark:border-green-800 shadow-md dark:shadow-gray-900/50 p-4 lg:p-6">
+          <div className="mb-4 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm dark:border-emerald-800 dark:from-emerald-950/40 dark:to-slate-800 lg:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex-1">
               <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
@@ -476,7 +471,7 @@ export const WorkRecordPage = () => {
         )}
 
         <LoadingOverlay isLoading={isLoadingFetch}>
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-gray-900/50 overflow-hidden">
+          <div className={`${pageSurfaceClass} overflow-hidden`}>
             <WorkRecordList
               workRecords={sortedWorkRecords}
               onEdit={handleEdit}

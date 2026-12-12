@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Pagination } from '../components/employees/Pagination';
 import { workReportService } from '../services/work.service';
 import { formatDate, getDefaultReportMonthYear } from '../utils/date';
 import { formatEmployeeDisplayName } from '../utils/employeeDisplayName';
 import {
-  ChevronRightIcon,
   ChevronUpIcon,
   ChevronDownIcon,
   ArrowsUpDownIcon,
@@ -192,27 +193,16 @@ export const WorkReportPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link
-            to="/dashboard"
-            className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap"
-          >
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Báo cáo</span>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Báo cáo' }]}
+          eyebrow="Kế toán"
+          title="Báo cáo lương & công"
+          description="Lương chỉ tính phiếu đã thanh toán trong kỳ. Công việc tính theo ngày làm."
+          icon={<AppIcon name="reports" className="h-10 w-10" />}
+        />
 
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Báo cáo lương &amp; công</h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Tiền lương: chỉ phiếu <span className="font-medium text-gray-800 dark:text-gray-200">Đã thanh toán</span> có
-            ngày thanh toán trong kỳ. Công việc: theo ngày làm trong kỳ (có thể khác kỳ thanh toán).
-          </p>
-        </div>
-
-        <div className="mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
+        <div className={`mb-5 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-3">
             Kỳ báo cáo
           </p>
@@ -339,26 +329,31 @@ export const WorkReportPage = () => {
                   label="Thực nhận (tổng)"
                   value={formatCurrency(report.summary.totalNetPaid)}
                   accent="purple"
+                  icon="cash"
                 />
                 <SummaryCard
                   label="Tổng tiền lương (bản ghi)"
                   value={formatCurrency(report.summary.totalAmountSum)}
                   accent="blue"
+                  icon="salary"
                 />
                 <SummaryCard
                   label="Tổng phụ cấp"
                   value={formatCurrency(report.summary.totalAllowancesSum)}
                   accent="green"
+                  icon="allowance"
                 />
                 <SummaryCard
                   label="Tổng ứng lương"
                   value={formatCurrency(report.summary.totalAdvanceSum)}
                   accent="amber"
+                  icon="advance"
                 />
                 <SummaryCard
                   label="Số phiếu đã TT"
                   value={String(report.summary.paidSlipCount)}
                   accent="slate"
+                  icon="slip"
                   isCount
                 />
               </div>
@@ -392,7 +387,7 @@ export const WorkReportPage = () => {
                   Không có bản ghi công việc trong kỳ này.
                 </p>
               ) : (
-                <div className="rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-700">
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
                       <thead className="bg-gray-50 dark:bg-gray-800/80">
@@ -548,11 +543,13 @@ function SummaryCard({
   label,
   value,
   accent,
+  icon,
   isCount,
 }: {
   label: string;
   value: string;
   accent: 'purple' | 'blue' | 'green' | 'amber' | 'slate';
+  icon: 'cash' | 'salary' | 'allowance' | 'advance' | 'slip';
   isCount?: boolean;
 }) {
   const ring =
@@ -567,7 +564,12 @@ function SummaryCard({
             : 'from-gray-50 to-slate-50 dark:from-gray-800/50 dark:to-slate-900/30 border-gray-200 dark:border-gray-600';
 
   return (
-    <div className={`rounded-xl border bg-gradient-to-br p-4 shadow-sm ${ring}`}>
+    <div className={`rounded-3xl border bg-gradient-to-br p-4 shadow-sm ${ring}`}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80 dark:bg-slate-900/40">
+          <AppIcon name={icon} className="h-8 w-8" />
+        </span>
+      </div>
       <p className="text-xs font-medium text-gray-600 dark:text-gray-400">{label}</p>
       <p
         className={`mt-1 font-bold text-gray-900 dark:text-gray-100 ${isCount ? 'text-xl' : 'text-base'} break-words`}

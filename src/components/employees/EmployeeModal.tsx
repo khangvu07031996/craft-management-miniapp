@@ -8,7 +8,7 @@ interface EmployeeModalProps {
   isOpen: boolean;
   onClose: () => void;
   employee?: EmployeeResponse | null;
-  onSubmit: (data: CreateEmployeeDto | UpdateEmployeeDto) => void;
+  onSubmit: (data: CreateEmployeeDto | UpdateEmployeeDto, photo?: File | null) => void;
   isLoading?: boolean;
 }
 

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchMonthlySalaries,
@@ -14,6 +13,8 @@ import { fetchEmployees } from '../store/slices/employeeSlice';
 import { monthlySalaryService } from '../services/work.service';
 import { getDefaultSalaryMonthDateRange } from '../utils/date';
 import { Layout } from '../components/layout/Layout';
+import { PageHero, pageSurfaceClass } from '../components/layout/PageHero';
+import { AppIcon } from '../components/icons/AppIcon';
 import { MonthlySalaryCard } from '../components/work/MonthlySalaryCard';
 import { MonthlySalaryDetailModal } from '../components/work/MonthlySalaryDetailModal';
 import { Pagination } from '../components/employees/Pagination';
@@ -21,7 +22,6 @@ import {
   CalendarDaysIcon,
   UserGroupIcon,
   CalculatorIcon,
-  ChevronRightIcon,
   InformationCircleIcon,
 } from '@heroicons/react/24/outline';
 import type { MonthlySalaryResponse } from '../types/work.types';
@@ -281,22 +281,16 @@ export const MonthlySalaryPage = () => {
 
   return (
     <Layout>
-      <div className="pt-8 lg:pt-10">
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4 overflow-x-auto">
-          <Link to="/dashboard" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors whitespace-nowrap">
-            Trang chủ
-          </Link>
-          <ChevronRightIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="text-gray-900 dark:text-gray-100 font-medium whitespace-nowrap">Lương tháng</span>
-        </div>
+      <div className="pt-2 lg:pt-6">
+        <PageHero
+          crumbs={[{ label: 'Trang chủ', to: '/dashboard' }, { label: 'Lương tháng' }]}
+          eyebrow="Kế toán"
+          title="Lương tháng"
+          description="Tính lương theo kỳ, phụ cấp, tạm ứng và thanh toán."
+          icon={<AppIcon name="salary" className="h-10 w-10" />}
+        />
 
-        <div className="mb-6 lg:mb-8">
-          <h1 className="text-xl lg:text-2xl font-bold text-gray-900 dark:text-gray-100">Lương tháng</h1>
-        </div>
-
-        {/* Filter Section */}
-        <div className="mb-4 lg:mb-6 bg-gradient-to-br from-white dark:from-gray-800 to-gray-50 dark:to-gray-800 rounded-xl border border-gray-200/60 dark:border-gray-700 shadow-md dark:shadow-gray-900/50 shadow-gray-100/50 p-4 lg:p-6">
+        <div className={`mb-4 p-4 lg:p-5 ${pageSurfaceClass}`}>
           <div className="mb-2 flex justify-end">
             <div className="group relative inline-flex">
               <button
