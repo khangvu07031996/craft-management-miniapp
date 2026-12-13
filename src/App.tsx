@@ -5,6 +5,7 @@ import { checkAuth } from './store/slices/authSlice';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { EmployeeRoute } from './components/auth/EmployeeRoute';
+import { ShipmentRoute } from './components/auth/ShipmentRoute';
 import { RedirectToRolePage } from './components/common/RedirectToRolePage';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -20,6 +21,8 @@ import { WorkReportPage } from './pages/WorkReportPage';
 import { TopPerformersPage } from './pages/TopPerformersPage';
 import { OvertimeConfigPage } from './pages/OvertimeConfigPage';
 import { BeoQuotePage } from './pages/BeoQuotePage';
+import { DealerPage } from './pages/DealerPage';
+import { ShipmentPage } from './pages/ShipmentPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
@@ -127,6 +130,16 @@ function App() {
             }
           />
           <Route
+            path="/work/shipments"
+            element={
+              <ProtectedRoute>
+                <ShipmentRoute>
+                  <ShipmentPage />
+                </ShipmentRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/work/records"
             element={
               <ProtectedRoute>
@@ -163,6 +176,16 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute>
                   <BeoQuotePage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/thu-cong/dealers"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <DealerPage />
                 </AdminRoute>
               </ProtectedRoute>
             }

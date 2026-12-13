@@ -146,6 +146,7 @@ export const WorkItemDetailPage = () => {
     { label: 'Cỡ', value: item.size ? `Cỡ ${item.size}` : '-' },
     { label: 'Hình dáng', value: item.shape || '-' },
     { label: 'Mô tả', value: item.description || '-' },
+    { label: 'Loại hàng', value: item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại' },
     { label: 'Độ khó', value: formatDifficultyLevel(item.difficultyLevel) },
     { label: 'Giá mỗi mối hàn', value: formatCurrency(item.pricePerWeld) },
     { label: 'Số lượng cần làm', value: item.totalQuantity.toLocaleString('vi-VN') },

@@ -6,6 +6,7 @@ import { ChangePasswordModal } from '../auth/ChangePasswordModal';
 import { ChangeAvatarModal } from '../auth/ChangeAvatarModal';
 import { mediaService, type MediaAsset } from '../../services/media.service';
 import { AppIcon } from '../icons/AppIcon';
+import { UserRole } from '../../types/auth.types';
 import {
   Bars3Icon,
   BellIcon,
@@ -83,7 +84,9 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
         {hideMenu ? (
           <div className="flex items-center gap-2">
             <AppIcon name="brand" className="h-8 w-8" />
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Bản ghi công việc</h1>
+            <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {user?.role === UserRole.DISPATCHER ? 'Xuất hàng' : 'Bản ghi công việc'}
+            </h1>
           </div>
         ) : (
           <div className="flex items-center gap-2 lg:gap-3">

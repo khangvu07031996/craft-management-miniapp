@@ -11,6 +11,7 @@ export interface MediaAsset {
   mimeType: string;
   sizeBytes: number;
   publicUrl: string;
+  createdBy?: string;
   createdAt: string;
 }
 

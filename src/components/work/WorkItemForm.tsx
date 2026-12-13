@@ -81,6 +81,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     estimatedDeliveryDate: '',
     weight: '',
     maxOvertimeQuantity: '',
+    fulfillmentType: '' as '' | 'customer' | 'internal',
   });
   const [sizeSpecs, setSizeSpecs] = useState<Record<string, { pricePerWeld: string; weldsPerItem: string }>>({});
   const [overrideSizePricing, setOverrideSizePricing] = useState(false);
@@ -103,6 +104,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     productCodes: string[];
     description?: string;
     shape?: string;
+    fulfillmentType?: 'customer' | 'internal';
   }>>([]);
   const [selectedSequence, setSelectedSequence] = useState<{
     sequence: number;
@@ -110,6 +112,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     productCodes: string[];
     description?: string;
     shape?: string;
+    fulfillmentType?: 'customer' | 'internal';
   } | null>(null);
   const [sttSearchQuery, setSttSearchQuery] = useState('');
 
@@ -136,6 +139,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         estimatedDeliveryDate: workItem.estimatedDeliveryDate || '',
         weight: workItem.weight !== undefined ? workItem.weight.toString() : '',
         maxOvertimeQuantity: (workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)).toString(),
+        fulfillmentType: workItem.fulfillmentType || '',
       });
       const inferredRatio = inferOvertimeRatio(
         workItem.totalQuantity,
@@ -157,6 +161,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         estimatedDeliveryDate: '',
         weight: '',
         maxOvertimeQuantity: '0',
+        fulfillmentType: '',
       });
       setOvertimeRatioDivisor(DEFAULT_OVERTIME_RATIO);
       setMaxOvertimeTouched(false);
@@ -214,6 +219,10 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     // Sizes are required (only for create mode)
     if (!isEditMode && (!formData.sizes || formData.sizes.length === 0)) {
       newErrors.sizes = 'Phải chọn ít nhất 1 cỡ sản phẩm';
+    }
+
+    if (formData.fulfillmentType !== 'customer' && formData.fulfillmentType !== 'internal') {
+      newErrors.fulfillmentType = 'Phải chọn khách ngoài hoặc nội bộ';
     }
 
     if (!formData.pricePerWeld || parseFloat(formData.pricePerWeld) < 0) {
@@ -284,6 +293,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             estimatedDeliveryDate: formData.estimatedDeliveryDate || undefined,
             weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
+            fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
           };
           await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
           updatedRef.current = true;
@@ -320,6 +330,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
             sizeSpecs: resolvedSizeSpecs,
+            fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
           };
           const created = await dispatch(createWorkItem(submitData)).unwrap();
           createdIdsRef.current = created.map((item) => item.id);
@@ -483,7 +494,15 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           {mode === 'existing' && (
             <div className="mt-3">
               {sequences.length > 0 ? (
-                <Combobox value={selectedSequence} onChange={setSelectedSequence}>
+                <Combobox
+                  value={selectedSequence}
+                  onChange={(seq) => {
+                    setSelectedSequence(seq);
+                    if (seq?.fulfillmentType) {
+                      setFormData((current) => ({ ...current, fulfillmentType: seq.fulfillmentType || '' }));
+                    }
+                  }}
+                >
                   <div className="relative">
                     <Combobox.Input
                       className="w-full px-4 py-3 text-base border-2 border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -761,6 +780,43 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           )}
         </div>
       )}
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          Loại hàng
+          <span className="text-red-500 dark:text-red-400 ml-1">*</span>
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setFormData((current) => ({ ...current, fulfillmentType: 'customer' }))}
+            className={`min-h-11 rounded-lg border text-sm font-semibold ${
+              formData.fulfillmentType === 'customer'
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-gray-200 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200'
+            }`}
+          >
+            Khách ngoài
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData((current) => ({ ...current, fulfillmentType: 'internal' }))}
+            className={`min-h-11 rounded-lg border text-sm font-semibold ${
+              formData.fulfillmentType === 'internal'
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-gray-200 bg-white text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200'
+            }`}
+          >
+            Nội bộ
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Khách ngoài là trả khung cho khách. Nội bộ là chuyển khung sang xưởng thủ công.
+        </p>
+        {errors.fulfillmentType && (
+          <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.fulfillmentType}</p>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 

@@ -21,6 +21,10 @@ export const RedirectToRolePage = () => {
     return <Navigate to="/work/records" replace />;
   }
 
+  if (user.role === UserRole.DISPATCHER) {
+    return <Navigate to="/work/shipments" replace />;
+  }
+
   if (user.role === UserRole.ADMIN) {
     return <Navigate to="/dashboard" replace />;
   }

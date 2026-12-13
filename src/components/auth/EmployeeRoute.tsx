@@ -29,6 +29,10 @@ export const EmployeeRoute = ({ children }: EmployeeRouteProps) => {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.role === UserRole.DISPATCHER) {
+    return <Navigate to="/work/shipments" replace />;
+  }
+
   // Allow employee or admin
   if (user.role !== UserRole.EMPLOYEE && user.role !== UserRole.ADMIN) {
     console.warn('User does not have employee or admin role:', user.role);

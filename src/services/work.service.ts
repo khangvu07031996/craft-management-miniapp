@@ -71,6 +71,7 @@ export const workItemService = {
     productCodes: string[];
     description?: string;
     shape?: string;
+    fulfillmentType?: 'customer' | 'internal';
   }>> => {
     const response = await api.get(`/work/items/sequences/${year}/${month}`);
     return response.data.data;

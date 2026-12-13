@@ -20,7 +20,9 @@ export type AppIconName =
   | 'advance'
   | 'slip'
   | 'craftWorkshop'
-  | 'quote';
+  | 'quote'
+  | 'shipment'
+  | 'dealer';
 
 interface AppIconProps {
   name: AppIconName;
@@ -223,6 +225,28 @@ export const AppIcon = ({ name, className = 'h-8 w-8' }: AppIconProps) => {
           <rect x="16" y="28" width="14" height="3" rx="1.5" fill="#BAE6FD" />
           <circle cx="31" cy="34" r="7" fill="#F59E0B" />
           <path d="M31 30.5v7M28.5 32.2h3.6a1.6 1.6 0 0 1 0 3.2h-2.4" fill="none" stroke="#FFFBEB" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'dealer':
+      return (
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+          <rect x="8" y="16" width="32" height="22" rx="5" fill="#0F766E" />
+          <path d="M8 24h32" stroke="#99F6E4" strokeWidth="2" />
+          <path d="M16 16V12a8 8 0 0 1 16 0v4" fill="none" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="24" cy="29" r="3" fill="#FDE68A" />
+          <rect x="21" y="31" width="6" height="5" rx="1.5" fill="#134E4A" />
+        </svg>
+      );
+    case 'shipment':
+      return (
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+          <rect x="6" y="18" width="24" height="16" rx="3" fill="#0EA5E9" />
+          <path d="M30 22h7l5 6v6h-12V22Z" fill="#0369A1" />
+          <circle cx="14" cy="36" r="3.5" fill="#0F172A" />
+          <circle cx="34" cy="36" r="3.5" fill="#0F172A" />
+          <rect x="10" y="22" width="10" height="6" rx="1.5" fill="#E0F2FE" />
+          <path d="M18 12h12" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M26 8l6 4-6 4" fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'slip':

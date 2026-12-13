@@ -35,6 +35,7 @@ const workshopGroups: MenuGroup[] = [
     items: [
       { name: 'Loại công việc', path: '/work/types', icon: 'workTypes', soft: 'bg-orange-50 dark:bg-orange-950/40' },
       { name: 'Sản phẩm', path: '/work/items', icon: 'products', soft: 'bg-sky-50 dark:bg-sky-950/40' },
+      { name: 'Xuất hàng', path: '/work/shipments', icon: 'shipment', soft: 'bg-cyan-50 dark:bg-cyan-950/40' },
       { name: 'Nguyên liệu', path: '/materials', icon: 'materials', soft: 'bg-slate-100 dark:bg-slate-800' },
       { name: 'Bản ghi công việc', path: '/work/records', icon: 'records', soft: 'bg-emerald-50 dark:bg-emerald-950/40' },
       { name: 'Lương tháng', path: '/work/salaries', icon: 'salary', soft: 'bg-green-50 dark:bg-green-950/40' },
@@ -49,6 +50,7 @@ const workshopGroups: MenuGroup[] = [
     soft: 'bg-amber-50 dark:bg-amber-950/40',
     items: [
       { name: 'Báo giá', path: '/thu-cong/quotes', icon: 'quote', soft: 'bg-sky-50 dark:bg-sky-950/40' },
+      { name: 'Đại lý', path: '/thu-cong/dealers', icon: 'dealer', soft: 'bg-teal-50 dark:bg-teal-950/40' },
     ],
   },
 ];
@@ -111,7 +113,7 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed }: SidebarProps) => {
     );
   };
 
-  if (user?.role === UserRole.EMPLOYEE) {
+  if (user?.role === UserRole.EMPLOYEE || user?.role === UserRole.DISPATCHER) {
     return null;
   }
 
@@ -183,7 +185,7 @@ export const Sidebar = ({ isOpen, onClose, isCollapsed }: SidebarProps) => {
                     </button>
                   )}
                   {expanded && (
-                    <div className={`space-y-0.5 ${isCollapsed ? '' : 'mt-1 pl-2'}`}>
+                    <div className={`space-y-0.5 ${isCollapsed ? '' : 'mt-1 pl-5'}`}>
                       {group.items.map((item) => renderItem(item, true))}
                     </div>
                   )}

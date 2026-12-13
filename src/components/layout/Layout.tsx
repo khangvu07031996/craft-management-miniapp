@@ -10,7 +10,7 @@ interface LayoutProps {
 
 export const Layout = ({ children }: LayoutProps) => {
   const { user } = useAppSelector((state) => state.auth);
-  const isEmployee = user?.role === UserRole.EMPLOYEE;
+  const isEmployee = user?.role === UserRole.EMPLOYEE || user?.role === UserRole.DISPATCHER;
   
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(() => {

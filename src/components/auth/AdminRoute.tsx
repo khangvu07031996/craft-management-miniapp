@@ -36,6 +36,9 @@ export const AdminRoute = ({ children }: AdminRouteProps) => {
     if (user.role === UserRoleConst.EMPLOYEE) {
       return <Navigate to="/work/records" replace />;
     }
+    if (user.role === UserRoleConst.DISPATCHER) {
+      return <Navigate to="/work/shipments" replace />;
+    }
     return <Navigate to="/login" replace />;
   }
 

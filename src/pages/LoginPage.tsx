@@ -21,6 +21,8 @@ export const LoginPage = () => {
         navigate('/employees');
       } else if (user.role === UserRole.EMPLOYEE) {
         navigate('/work/records');
+      } else if (user.role === UserRole.DISPATCHER) {
+        navigate('/work/shipments');
       }
     }
   }, [isAuthenticated, isLoading, user, navigate]);
@@ -66,7 +68,7 @@ export const LoginPage = () => {
               </Button>
             </div>
           )}
-          {isAuthenticated && user && user.role !== UserRole.ADMIN && user.role !== UserRole.EMPLOYEE && (
+          {isAuthenticated && user && user.role !== UserRole.ADMIN && user.role !== UserRole.EMPLOYEE && user.role !== UserRole.DISPATCHER && (
             <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
               <p className="text-sm text-red-800 dark:text-red-300 mb-2">
                 Bạn đã đăng nhập với tư cách <strong>{user.firstName} {user.lastName}</strong>, nhưng bạn không có quyền truy cập trang này.

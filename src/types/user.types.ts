@@ -5,6 +5,7 @@ export interface CreateEmployeeAccountDto {
   lastName: string;
   phoneNumber?: string;
   address?: string;
+  accountRole?: 'employee' | 'dispatcher';
   // Option 1: Link with existing employee
   employeeId?: string;
   // Option 2: Create new employee (if employeeId not provided)

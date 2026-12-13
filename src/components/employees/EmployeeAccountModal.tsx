@@ -22,12 +22,14 @@ export const EmployeeAccountModal = ({ isOpen, onClose, employee, onSuccess }: E
     employeeId: undefined,
   });
   const [accountType, setAccountType] = useState<'existing' | 'new'>('existing');
+  const [accountRole, setAccountRole] = useState<'employee' | 'dispatcher'>('employee');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   // Update form data when employee changes
   useEffect(() => {
+    setAccountRole('employee');
     if (employee) {
       setFormData({
         email: employee.email || '',
@@ -61,6 +63,7 @@ export const EmployeeAccountModal = ({ isOpen, onClose, employee, onSuccess }: E
         firstName: formData.firstName,
         lastName: formData.lastName,
         phoneNumber: formData.phoneNumber,
+        accountRole,
       };
 
       if (accountType === 'existing' && employee) {
@@ -138,6 +141,33 @@ export const EmployeeAccountModal = ({ isOpen, onClose, employee, onSuccess }: E
                     {error}
                   </div>
                 )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Quyền tài khoản
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAccountRole('employee')}
+                      className={`min-h-11 rounded-lg border px-3 text-sm font-medium ${accountRole === 'employee' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200'}`}
+                    >
+                      Nhân viên
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAccountRole('dispatcher')}
+                      className={`min-h-11 rounded-lg border px-3 text-sm font-medium ${accountRole === 'dispatcher' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200'}`}
+                    >
+                      Thu hóa
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {accountRole === 'dispatcher'
+                      ? 'Tài khoản thu hóa chỉ dùng màn xuất hàng, nhập hàng đại lý và công nợ.'
+                      : 'Tài khoản nhân viên dùng để nhập bản ghi công việc.'}
+                  </p>
+                </div>
 
                 {employee ? (
                   <div className="p-3 text-sm text-blue-700 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 rounded-lg">

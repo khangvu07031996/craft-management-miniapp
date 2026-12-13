@@ -57,6 +57,7 @@ export interface WorkItemResponse {
   remainingOvertimeQuantity?: number;
   weight?: number;
   createdSource?: 'admin' | 'cua';
+  fulfillmentType?: 'customer' | 'internal';
   createdAt: string;
   updatedAt: string;
 }
@@ -83,6 +84,7 @@ export interface CreateWorkItemDto {
   weight?: number;
   maxOvertimeQuantity?: number;
   sizeSpecs?: WorkItemSizeSpecDto[];
+  fulfillmentType: 'customer' | 'internal';
 }
 
 export interface UpdateWorkItemDto {
@@ -98,6 +100,7 @@ export interface UpdateWorkItemDto {
   estimatedDeliveryDate?: string;
   weight?: number;
   maxOvertimeQuantity?: number;
+  fulfillmentType?: 'customer' | 'internal';
 }
 
 // Work Record

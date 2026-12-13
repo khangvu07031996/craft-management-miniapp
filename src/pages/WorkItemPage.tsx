@@ -36,6 +36,7 @@ export const WorkItemPage = () => {
   const [filterNameQuery, setFilterNameQuery] = useState('');
   const [selectedWorkItemForFilter, setSelectedWorkItemForFilter] = useState<WorkItemResponse | null>(null);
   const [filterStatus, setFilterStatus] = useState<'Tạo mới' | 'Đang sản xuất' | 'Hoàn thành' | ''>('');
+  const [filterFulfillment, setFilterFulfillment] = useState<'customer' | 'internal' | 'unset' | ''>('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [sortBy, setSortBy] = useState<string>('');
@@ -59,7 +60,7 @@ export const WorkItemPage = () => {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterDifficulty, filterName, filterStatus, filterDateFrom, filterDateTo]);
+  }, [filterDifficulty, filterName, filterStatus, filterFulfillment, filterDateFrom, filterDateTo]);
 
   const loadMediaCovers = async () => {
     try {
@@ -192,6 +193,12 @@ export const WorkItemPage = () => {
       filtered = filtered.filter((item) => item.status === filterStatus);
     }
 
+    if (filterFulfillment === 'unset') {
+      filtered = filtered.filter((item) => !item.fulfillmentType);
+    } else if (filterFulfillment) {
+      filtered = filtered.filter((item) => item.fulfillmentType === filterFulfillment);
+    }
+
     // Filter by estimated delivery date
     if (filterDateFrom || filterDateTo) {
       filtered = filtered.filter((item) => {
@@ -269,7 +276,7 @@ export const WorkItemPage = () => {
     }
 
     return filtered;
-  }, [workItems, filterDifficulty, filterName, filterStatus, filterDateFrom, filterDateTo, sortBy, sortOrder]);
+  }, [workItems, filterDifficulty, filterName, filterStatus, filterFulfillment, filterDateFrom, filterDateTo, sortBy, sortOrder]);
 
   // Pagination calculations
   const totalItems = filteredItems.length;
@@ -432,9 +439,9 @@ export const WorkItemPage = () => {
           >
             <FunnelIcon className="h-4 w-4" />
             {mobileFiltersOpen ? 'Ẩn bộ lọc' : 'Bộ lọc'}
-            {[filterDifficulty, filterStatus, filterDateFrom, filterDateTo].filter(Boolean).length > 0 && (
+            {[filterDifficulty, filterStatus, filterFulfillment, filterDateFrom, filterDateTo].filter(Boolean).length > 0 && (
               <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
-                {[filterDifficulty, filterStatus, filterDateFrom, filterDateTo].filter(Boolean).length}
+                {[filterDifficulty, filterStatus, filterFulfillment, filterDateFrom, filterDateTo].filter(Boolean).length}
               </span>
             )}
           </button>
@@ -535,6 +542,29 @@ export const WorkItemPage = () => {
                   <option value="dễ">Dễ</option>
                   <option value="trung bình">Trung bình</option>
                   <option value="khó">Khó</option>
+                </select>
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                  <svg className="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div className={mobileFiltersOpen ? '' : 'hidden md:block'}>
+              <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2.5">
+                <FunnelIcon className="w-3.5 h-3.5" />
+                Loại hàng
+              </label>
+              <div className="relative">
+                <select
+                  value={filterFulfillment}
+                  onChange={(e) => setFilterFulfillment(e.target.value as 'customer' | 'internal' | 'unset' | '')}
+                  className="w-full min-h-11 pl-4 pr-10 py-2.5 text-base sm:text-sm border border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 shadow-sm hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 dark:focus:ring-blue-400/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all duration-200 appearance-none cursor-pointer"
+                >
+                  <option value="">Tất cả</option>
+                  <option value="customer">Khách ngoài</option>
+                  <option value="internal">Nội bộ</option>
+                  <option value="unset">Chưa phân loại</option>
                 </select>
                 <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                   <svg className="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -739,6 +769,12 @@ export const WorkItemPage = () => {
                     {/* Details */}
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between items-center">
+                        <span className="text-gray-500 dark:text-gray-400">Loại hàng:</span>
+                        <span className="text-gray-900 dark:text-gray-100">
+                          {item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
                         <span className="text-gray-500 dark:text-gray-400">Độ khó:</span>
                         <span
                           className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -824,6 +860,9 @@ export const WorkItemPage = () => {
                     </th>
                     <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       Cỡ
+                    </th>
+                    <th className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Loại hàng
                     </th>
                     <th 
                       className="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none"
@@ -911,6 +950,9 @@ export const WorkItemPage = () => {
                             {item.size}
                           </span>
                         ) : '-'}
+                      </td>
+                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                        {item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại'}
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         <span

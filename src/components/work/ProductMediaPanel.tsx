@@ -12,14 +12,16 @@ import { ErrorMessage } from '../common/ErrorMessage';
 import { prepareProductPhoto } from './ProductPhotoPicker';
 
 interface ProductMediaPanelProps {
-  workItem: WorkItemResponse;
+  workItem: Pick<WorkItemResponse, 'id' | 'name'>;
   onClose: () => void;
   onChanged?: () => void;
+  canDelete?: boolean;
+  currentUserId?: string;
 }
 
 const SWIPE_DISTANCE = 48;
 
-export const ProductMediaPanel = ({ workItem, onClose, onChanged }: ProductMediaPanelProps) => {
+export const ProductMediaPanel = ({ workItem, onClose, onChanged, canDelete = true, currentUserId }: ProductMediaPanelProps) => {
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
@@ -150,9 +152,12 @@ export const ProductMediaPanel = ({ workItem, onClose, onChanged }: ProductMedia
   };
 
   const current = items[index];
+  const canRemoveCurrent = Boolean(
+    current && (canDelete || (currentUserId && current.createdBy === currentUserId))
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden text-white">
+    <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden text-white">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#334155_0%,#0f172a_48%,#020617_100%)]" />
       {current && (
         <img
@@ -200,7 +205,7 @@ export const ProductMediaPanel = ({ workItem, onClose, onChanged }: ProductMedia
         ) : items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-[28px] bg-white/10 px-6 text-center ring-1 ring-white/15 backdrop-blur-xl">
             <PhotoIcon className="h-12 w-12 text-white/55" />
-            <p className="mt-3 text-sm text-white/75">Chưa có ảnh cho sản phẩm này</p>
+            <p className="mt-3 text-sm text-white/75">Chưa có ảnh. Chụp hoặc chọn nhiều ảnh bên dưới.</p>
           </div>
         ) : (
           <>
@@ -309,7 +314,7 @@ export const ProductMediaPanel = ({ workItem, onClose, onChanged }: ProductMedia
             Chọn ảnh
           </button>
         </div>
-        {current && (
+        {canRemoveCurrent && (
           <button
             type="button"
             onClick={() => void handleDelete()}
