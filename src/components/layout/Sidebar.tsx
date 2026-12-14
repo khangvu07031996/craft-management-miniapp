@@ -40,8 +40,8 @@ const workshopGroups: MenuGroup[] = [
       { name: 'Bản ghi công việc', path: '/work/records', icon: 'records', soft: 'bg-emerald-50 dark:bg-emerald-950/40' },
       { name: 'Lương tháng', path: '/work/salaries', icon: 'salary', soft: 'bg-green-50 dark:bg-green-950/40' },
       { name: 'Báo cáo', path: '/work/reports', icon: 'reports', soft: 'bg-blue-50 dark:bg-blue-950/40' },
-      { name: 'Tổng kết năm', path: '/work/year-summary', icon: 'calendar', soft: 'bg-emerald-50 dark:bg-emerald-950/40' },
       { name: 'Top nhân viên', path: '/work/top-performers', icon: 'trophy', soft: 'bg-amber-50 dark:bg-amber-950/40' },
+      { name: 'Nhìn lại năm', path: '/work/year-summary', icon: 'calendar', soft: 'bg-violet-50 dark:bg-violet-950/40' },
     ],
   },
   {

@@ -10,6 +10,7 @@ import { EmployeePersonalInfoSection } from '../components/employees/EmployeePer
 import { EmployeeAddressSection } from '../components/employees/EmployeeAddressSection';
 import { EmployeeSalarySection } from '../components/employees/EmployeeSalarySection';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isSteelWorkshopDepartment } from '../utils/yearSummary';
 
 export const EmployeeDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -83,14 +84,16 @@ export const EmployeeDetailPage = () => {
           <EmployeeSalarySection employee={currentEmployee} />
         </div>
 
-        <div className="mb-6">
-          <Link
-            to={`/work/year-summary?employeeId=${currentEmployee.id}&year=${new Date().getFullYear()}`}
-            className="inline-flex min-h-11 items-center rounded-2xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            Xem tổng kết năm chạy
-          </Link>
-        </div>
+        {isSteelWorkshopDepartment(currentEmployee.department) && (
+          <div className="mb-6">
+            <Link
+              to={`/work/year-summary?employeeId=${currentEmployee.id}&year=${new Date().getFullYear()}`}
+              className="inline-flex min-h-11 items-center rounded-2xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Mở hành trình năm
+            </Link>
+          </div>
+        )}
 
         {/* Address Section */}
         <div className="mb-6">

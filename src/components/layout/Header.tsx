@@ -7,6 +7,7 @@ import { ChangeAvatarModal } from '../auth/ChangeAvatarModal';
 import { mediaService, type MediaAsset } from '../../services/media.service';
 import { AppIcon } from '../icons/AppIcon';
 import { UserRole } from '../../types/auth.types';
+import { useYearSummaryVisibility } from '../../hooks/useYearSummaryVisibility';
 import {
   Bars3Icon,
   BellIcon,
@@ -31,6 +32,7 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
   const location = useLocation();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
+  const { canView: canViewYearSummary } = useYearSummaryVisibility();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [isChangeAvatarModalOpen, setIsChangeAvatarModalOpen] = useState(false);
@@ -89,15 +91,15 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
               {user?.role === UserRole.DISPATCHER
                 ? 'Xuất hàng'
                 : location.pathname.startsWith('/work/year-summary')
-                  ? 'Tổng kết năm'
+                  ? 'Nhìn lại năm'
                   : 'Bản ghi công việc'}
             </h1>
-            {user?.role === UserRole.EMPLOYEE && (
+            {user?.role === UserRole.EMPLOYEE && canViewYearSummary && (
               <Link
                 to="/work/year-summary"
                 className="ml-2 rounded-lg px-2 py-1 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40"
               >
-                Tổng kết năm
+                Nhìn lại năm
               </Link>
             )}
           </div>

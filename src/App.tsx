@@ -5,6 +5,7 @@ import { checkAuth } from './store/slices/authSlice';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { EmployeeRoute } from './components/auth/EmployeeRoute';
+import { YearSummaryRoute } from './components/auth/YearSummaryRoute';
 import { ShipmentRoute } from './components/auth/ShipmentRoute';
 import { RedirectToRolePage } from './components/common/RedirectToRolePage';
 import { LoginPage } from './pages/LoginPage';
@@ -195,9 +196,9 @@ function App() {
             path="/work/year-summary"
             element={
               <ProtectedRoute>
-                <EmployeeRoute>
+                <YearSummaryRoute>
                   <YearSummaryPage />
-                </EmployeeRoute>
+                </YearSummaryRoute>
               </ProtectedRoute>
             }
           />

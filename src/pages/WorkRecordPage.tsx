@@ -19,6 +19,7 @@ import { LoadingOverlay } from '../components/common/LoadingOverlay';
 import { Pagination } from '../components/employees/Pagination';
 import type { WorkRecordResponse } from '../types/work.types';
 import { UserRole } from '../types/auth.types';
+import { useYearSummaryVisibility } from '../hooks/useYearSummaryVisibility';
 import { FunnelIcon, CalendarDaysIcon, UserGroupIcon, ArrowUpIcon, ArrowDownIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { PlusIcon } from '@heroicons/react/24/solid';
 
@@ -28,6 +29,7 @@ export const WorkRecordPage = () => {
   const { employees } = useAppSelector((state) => state.employees);
   const { user } = useAppSelector((state) => state.auth);
   const isEmployee = user?.role === UserRole.EMPLOYEE;
+  const { canView: canViewYearSummary } = useYearSummaryVisibility();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<WorkRecordResponse | null>(null);
@@ -262,9 +264,11 @@ export const WorkRecordPage = () => {
           icon={<AppIcon name="records" className="h-10 w-10" />}
           actions={
             <>
-              <Link to="/work/year-summary" className={heroSecondaryAction}>
-                Tổng kết năm
-              </Link>
+              {isEmployee && canViewYearSummary && (
+                <Link to="/work/year-summary" className={heroSecondaryAction}>
+                  Nhìn lại năm
+                </Link>
+              )}
               <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
                 <PlusIcon className="h-5 w-5" />
                 Thêm công việc

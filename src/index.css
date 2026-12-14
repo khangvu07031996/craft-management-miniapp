@@ -72,14 +72,36 @@
   }
 }
 
-@media print {
-  header,
-  aside,
-  .print\:hidden {
-    display: none !important;
+@keyframes year-story-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-  .year-summary-page {
-    padding-top: 0 !important;
-  }
+@keyframes year-story-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes year-story-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.year-story-rise {
+  animation: year-story-rise 520ms ease-out both;
+}
+
+.year-story-fade {
+  animation: year-story-fade 700ms ease-out both;
+}
+
+.year-story-progress {
+  transform-origin: left center;
+  animation: year-story-progress 5.2s linear both;
 }

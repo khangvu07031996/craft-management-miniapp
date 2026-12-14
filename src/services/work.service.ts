@@ -19,6 +19,7 @@ import type {
   TopPerformersReportParams,
   YearSummaryReport,
   YearSummaryReportParams,
+  YearSummarySettings,
   PaginationParams,
   OvertimeConfigResponse,
   CreateOvertimeConfigDto,
@@ -316,6 +317,16 @@ export const workReportService = {
     if (params.employeeId) query.employee_id = params.employeeId;
     if (params.fullYear) query.full_year = 'true';
     const response = await api.get('/work/reports/year-summary', { params: query });
+    return response.data.data;
+  },
+
+  getYearSummarySettings: async (): Promise<YearSummarySettings> => {
+    const response = await api.get('/work/reports/year-summary/settings');
+    return response.data.data;
+  },
+
+  updateYearSummarySettings: async (isPublished: boolean): Promise<YearSummarySettings> => {
+    const response = await api.put('/work/reports/year-summary/settings', { isPublished });
     return response.data.data;
   },
 };
