@@ -19,6 +19,7 @@ import { WorkRecordPage } from './pages/WorkRecordPage';
 import { MonthlySalaryPage } from './pages/MonthlySalaryPage';
 import { WorkReportPage } from './pages/WorkReportPage';
 import { TopPerformersPage } from './pages/TopPerformersPage';
+import { YearSummaryPage } from './pages/YearSummaryPage';
 import { OvertimeConfigPage } from './pages/OvertimeConfigPage';
 import { BeoQuotePage } from './pages/BeoQuotePage';
 import { DealerPage } from './pages/DealerPage';
@@ -187,6 +188,16 @@ function App() {
                 <AdminRoute>
                   <DealerPage />
                 </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/work/year-summary"
+            element={
+              <ProtectedRoute>
+                <EmployeeRoute>
+                  <YearSummaryPage />
+                </EmployeeRoute>
               </ProtectedRoute>
             }
           />

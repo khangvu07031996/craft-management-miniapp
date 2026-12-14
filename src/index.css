@@ -71,3 +71,15 @@
     filter: invert(1);
   }
 }
+
+@media print {
+  header,
+  aside,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .year-summary-page {
+    padding-top: 0 !important;
+  }
+}

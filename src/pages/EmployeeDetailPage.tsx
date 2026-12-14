@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchEmployeeById, clearCurrentEmployee } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
@@ -81,6 +81,15 @@ export const EmployeeDetailPage = () => {
         {/* Salary Section */}
         <div className="mb-6">
           <EmployeeSalarySection employee={currentEmployee} />
+        </div>
+
+        <div className="mb-6">
+          <Link
+            to={`/work/year-summary?employeeId=${currentEmployee.id}&year=${new Date().getFullYear()}`}
+            className="inline-flex min-h-11 items-center rounded-2xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            Xem tổng kết năm chạy
+          </Link>
         </div>
 
         {/* Address Section */}

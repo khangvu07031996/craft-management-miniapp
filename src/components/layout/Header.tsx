@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logout } from '../../store/slices/authSlice';
 import { ChangePasswordModal } from '../auth/ChangePasswordModal';
@@ -28,6 +28,7 @@ interface HeaderProps {
 
 export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode, onToggleDarkMode, hideMenu = false }: HeaderProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -85,8 +86,20 @@ export const Header = ({ onMenuClick, isCollapsed, onToggleCollapse, isDarkMode,
           <div className="flex items-center gap-2">
             <AppIcon name="brand" className="h-8 w-8" />
             <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {user?.role === UserRole.DISPATCHER ? 'Xuất hàng' : 'Bản ghi công việc'}
+              {user?.role === UserRole.DISPATCHER
+                ? 'Xuất hàng'
+                : location.pathname.startsWith('/work/year-summary')
+                  ? 'Tổng kết năm'
+                  : 'Bản ghi công việc'}
             </h1>
+            {user?.role === UserRole.EMPLOYEE && (
+              <Link
+                to="/work/year-summary"
+                className="ml-2 rounded-lg px-2 py-1 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40"
+              >
+                Tổng kết năm
+              </Link>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2 lg:gap-3">

@@ -17,6 +17,8 @@ import type {
   PayrollPeriodReportParams,
   TopPerformersReport,
   TopPerformersReportParams,
+  YearSummaryReport,
+  YearSummaryReportParams,
   PaginationParams,
   OvertimeConfigResponse,
   CreateOvertimeConfigDto,
@@ -303,6 +305,17 @@ export const workReportService = {
     if (params.metrics?.length) query.metrics = params.metrics.join(',');
     if (params.onlyPaidEmployees) query.only_paid_employees = 'true';
     const response = await api.get('/work/reports/top-performers', { params: query });
+    return response.data.data;
+  },
+
+  getYearSummaryReport: async (params: YearSummaryReportParams): Promise<YearSummaryReport> => {
+    const query: Record<string, string | number> = {
+      year: params.year,
+    };
+    if (params.department) query.department = params.department;
+    if (params.employeeId) query.employee_id = params.employeeId;
+    if (params.fullYear) query.full_year = 'true';
+    const response = await api.get('/work/reports/year-summary', { params: query });
     return response.data.data;
   },
 };

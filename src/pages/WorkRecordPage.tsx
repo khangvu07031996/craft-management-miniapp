@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchWorkRecords,
@@ -7,7 +8,7 @@ import {
 } from '../store/slices/workSlice';
 import { fetchEmployees } from '../store/slices/employeeSlice';
 import { Layout } from '../components/layout/Layout';
-import { PageHero, heroPrimaryAction, pageSurfaceClass } from '../components/layout/PageHero';
+import { PageHero, heroPrimaryAction, heroSecondaryAction, pageSurfaceClass } from '../components/layout/PageHero';
 import { AppIcon } from '../components/icons/AppIcon';
 import { WorkRecordForm } from '../components/work/WorkRecordForm';
 import { WorkRecordList } from '../components/work/WorkRecordList';
@@ -260,10 +261,15 @@ export const WorkRecordPage = () => {
           description="Ghi nhận sản phẩm đã làm, số lượng và tăng ca trong ngày."
           icon={<AppIcon name="records" className="h-10 w-10" />}
           actions={
-            <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
-              <PlusIcon className="h-5 w-5" />
-              Thêm công việc
-            </button>
+            <>
+              <Link to="/work/year-summary" className={heroSecondaryAction}>
+                Tổng kết năm
+              </Link>
+              <button type="button" onClick={handleCreate} className={heroPrimaryAction}>
+                <PlusIcon className="h-5 w-5" />
+                Thêm công việc
+              </button>
+            </>
           }
         />
 
