@@ -10,6 +10,7 @@ import { WorkItemDeleteConfirm } from '../components/work/WorkItemDeleteConfirm'
 import { WorkItemSuccessModal } from '../components/work/WorkItemSuccessModal';
 import { WorkItemRecordsModal } from '../components/work/WorkItemRecordsModal';
 import { ProductMediaPanel } from '../components/work/ProductMediaPanel';
+import { ProductShareButtons } from '../components/work/ProductShareButtons';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { workItemService } from '../services/work.service';
 import { mediaService } from '../services/media.service';
@@ -224,7 +225,8 @@ export const WorkItemDetailPage = () => {
         )}
 
         <div className={`${pageSurfaceClass} overflow-hidden`}>
-          <div className="flex flex-col gap-4 border-b border-gray-200 p-4 dark:border-gray-700 sm:flex-row sm:items-center sm:p-6">
+          <div className="relative flex flex-col gap-4 border-b border-gray-200 p-4 dark:border-gray-700 sm:flex-row sm:items-center sm:p-6">
+            <ProductShareButtons name={item.name} productCode={item.productCode} className="absolute right-2 top-2 sm:static sm:order-last sm:ml-auto sm:self-start" />
             <button
               type="button"
               onClick={() => setIsMediaOpen(true)}
@@ -239,8 +241,8 @@ export const WorkItemDetailPage = () => {
                 </span>
               )}
             </button>
-            <div className="min-w-0">
-              <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">{item.name}</p>
+            <div className="min-w-0 sm:flex-1">
+              <p className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{item.name}</p>
               <p className="mt-1 font-mono text-sm text-gray-500">{item.productCode || 'Chưa có mã'}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(item.status)}`}>

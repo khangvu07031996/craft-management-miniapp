@@ -12,6 +12,7 @@ import { WorkItemSuccessModal } from '../components/work/WorkItemSuccessModal';
 import { WorkItemRecordsModal } from '../components/work/WorkItemRecordsModal';
 import { ProductBotChatPanel } from '../components/work/ProductBotChatPanel';
 import { ProductMediaPanel } from '../components/work/ProductMediaPanel';
+import { ProductShareButtons } from '../components/work/ProductShareButtons';
 import { botService } from '../services/bot.service';
 import { mediaService } from '../services/media.service';
 import { CuaIcon } from '../components/work/CuaIcon';
@@ -725,6 +726,7 @@ export const WorkItemPage = () => {
                         )}
                         </div>
                       </div>
+                      <ProductShareButtons name={item.name} productCode={item.productCode} className="-mr-1 -mt-1 flex-shrink-0" />
                     </div>
 
                     <div className="mb-3 grid grid-cols-2 gap-2" onClick={(e) => e.stopPropagation()}>
@@ -924,8 +926,8 @@ export const WorkItemPage = () => {
                               <PhotoIcon className="h-5 w-5" />
                             </span>
                           )}
-                          <div className="min-w-0">
-                            <div className="truncate">{item.name}</div>
+                          <div className="min-w-0 max-w-[22rem]">
+                            <div className="whitespace-normal break-words leading-snug">{item.name}</div>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -941,8 +943,11 @@ export const WorkItemPage = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 font-mono">
-                        {item.productCode || '-'}
+                      <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono">{item.productCode || '-'}</span>
+                          <ProductShareButtons name={item.name} productCode={item.productCode} />
+                        </div>
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         {item.size ? (

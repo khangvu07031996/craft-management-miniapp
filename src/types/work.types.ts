@@ -58,6 +58,7 @@ export interface WorkItemResponse {
   weight?: number;
   createdSource?: 'admin' | 'cua';
   fulfillmentType?: 'customer' | 'internal';
+  mainEmployeeId?: string; // Người làm chính; tên được nối vào `name` từ backend
   createdAt: string;
   updatedAt: string;
 }
@@ -85,6 +86,7 @@ export interface CreateWorkItemDto {
   maxOvertimeQuantity?: number;
   sizeSpecs?: WorkItemSizeSpecDto[];
   fulfillmentType: 'customer' | 'internal';
+  mainEmployeeId?: string;
 }
 
 export interface UpdateWorkItemDto {
@@ -101,6 +103,7 @@ export interface UpdateWorkItemDto {
   weight?: number;
   maxOvertimeQuantity?: number;
   fulfillmentType?: 'customer' | 'internal';
+  mainEmployeeId?: string | null; // null = bỏ người làm chính
 }
 
 // Work Record

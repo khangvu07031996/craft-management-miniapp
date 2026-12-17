@@ -9,6 +9,9 @@ import { Button } from '../common/Button';
 import { Combobox } from '@headlessui/react';
 import { ChevronUpDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { workItemService } from '../../services/work.service';
+import { employeeService } from '../../services/employee.service';
+import { EmployeeStatus, type EmployeeResponse } from '../../types/employee.types';
+import { formatEmployeeDisplayName } from '../../utils/employeeDisplayName';
 import { mediaService, type MediaAsset } from '../../services/media.service';
 import { ProductPhotoPicker, type PendingProductPhoto } from './ProductPhotoPicker';
 
@@ -82,7 +85,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     weight: '',
     maxOvertimeQuantity: '',
     fulfillmentType: '' as '' | 'customer' | 'internal',
+    mainEmployeeId: '',
   });
+  const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [sizeSpecs, setSizeSpecs] = useState<Record<string, { pricePerWeld: string; weldsPerItem: string }>>({});
   const [overrideSizePricing, setOverrideSizePricing] = useState(false);
   const [maxOvertimeTouched, setMaxOvertimeTouched] = useState(false);
@@ -126,6 +131,22 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     }
   }, [isEditMode]);
 
+  // Danh sách nhân viên để chọn người làm chính (lưu local, không đụng store dùng chung)
+  useEffect(() => {
+    let cancelled = false;
+    employeeService
+      .getAllEmployees({}, { page: 1, pageSize: 1000 })
+      .then((response) => {
+        if (!cancelled) setEmployees(response.data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setEmployees([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (workItem) {
       setFormData({
@@ -140,6 +161,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: workItem.weight !== undefined ? workItem.weight.toString() : '',
         maxOvertimeQuantity: (workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)).toString(),
         fulfillmentType: workItem.fulfillmentType || '',
+        mainEmployeeId: workItem.mainEmployeeId || '',
       });
       const inferredRatio = inferOvertimeRatio(
         workItem.totalQuantity,
@@ -162,6 +184,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: '',
         maxOvertimeQuantity: '0',
         fulfillmentType: '',
+        mainEmployeeId: '',
       });
       setOvertimeRatioDivisor(DEFAULT_OVERTIME_RATIO);
       setMaxOvertimeTouched(false);
@@ -294,6 +317,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
             fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
+            mainEmployeeId: formData.mainEmployeeId || null,
           };
           await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
           updatedRef.current = true;
@@ -331,6 +355,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
             sizeSpecs: resolvedSizeSpecs,
             fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
+            mainEmployeeId: formData.mainEmployeeId || undefined,
           };
           const created = await dispatch(createWorkItem(submitData)).unwrap();
           createdIdsRef.current = created.map((item) => item.id);
@@ -407,6 +432,14 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     }
   };
 
+  // Nhân viên đang làm việc (giữ lại người đang chọn dù đã nghỉ), sắp theo Tên
+  const mainEmployeeOptions = employees
+    .filter((employee) => employee.status !== EmployeeStatus.INACTIVE || employee.id === formData.mainEmployeeId)
+    .slice()
+    .sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'vi') || (a.firstName || '').localeCompare(b.firstName || '', 'vi'));
+  const selectedMainEmployee = employees.find((employee) => employee.id === formData.mainEmployeeId);
+  const mainWorkerLabel = selectedMainEmployee ? formatEmployeeDisplayName(selectedMainEmployee) : '';
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {errors.submit && (
@@ -450,6 +483,29 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             <option value="Khác">Khác</option>
           </select>
         </div>
+      </div>
+
+      <div>
+        <label className="block text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
+          Người làm chính
+          <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(Tùy chọn)</span>
+        </label>
+        <select
+          name="mainEmployeeId"
+          value={formData.mainEmployeeId}
+          onChange={handleChange}
+          className="w-full min-h-11 px-4 py-3 text-base border-2 border-gray-300/80 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all appearance-none"
+        >
+          <option value="">-- Không chọn --</option>
+          {mainEmployeeOptions.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {formatEmployeeDisplayName(employee)} ({employee.employeeId})
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Tên người này sẽ hiện sau tên sản phẩm, ví dụ: Mã: 261210D Quây cây - {mainWorkerLabel || 'Vũ Khang'}
+        </p>
       </div>
 
       {/* STT Selection Mode - Only in create mode */}
@@ -667,7 +723,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                   
                   return (
                     <p key={size} className="text-xs sm:text-sm text-blue-700 dark:text-blue-300">
-                      • {previewParts.join(' ')}
+                      • {previewParts.join(' ')}{mainWorkerLabel ? ` - ${mainWorkerLabel}` : ''}
                     </p>
                   );
                 })}
