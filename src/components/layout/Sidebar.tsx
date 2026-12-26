@@ -35,6 +35,7 @@ const workshopGroups: MenuGroup[] = [
     items: [
       { name: 'Loại công việc', path: '/work/types', icon: 'workTypes', soft: 'bg-orange-50 dark:bg-orange-950/40' },
       { name: 'Sản phẩm', path: '/work/items', icon: 'products', soft: 'bg-sky-50 dark:bg-sky-950/40' },
+      { name: 'Khách', path: '/work/customers', icon: 'customer', soft: 'bg-blue-50 dark:bg-blue-950/40' },
       { name: 'Xuất hàng', path: '/work/shipments', icon: 'shipment', soft: 'bg-cyan-50 dark:bg-cyan-950/40' },
       { name: 'Nguyên liệu', path: '/materials', icon: 'materials', soft: 'bg-slate-100 dark:bg-slate-800' },
       { name: 'Bản ghi công việc', path: '/work/records', icon: 'records', soft: 'bg-emerald-50 dark:bg-emerald-950/40' },

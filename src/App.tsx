@@ -24,6 +24,7 @@ import { YearSummaryPage } from './pages/YearSummaryPage';
 import { OvertimeConfigPage } from './pages/OvertimeConfigPage';
 import { BeoQuotePage } from './pages/BeoQuotePage';
 import { DealerPage } from './pages/DealerPage';
+import { SteelCustomerPage } from './pages/SteelCustomerPage';
 import { ShipmentPage } from './pages/ShipmentPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -97,6 +98,16 @@ function App() {
               <ProtectedRoute>
                 <AdminRoute>
                   <WorkItemPage />
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/work/customers"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <SteelCustomerPage />
                 </AdminRoute>
               </ProtectedRoute>
             }

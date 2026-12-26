@@ -9,6 +9,9 @@ export interface ShipmentStockItem {
   size?: string;
   status: string;
   fulfillmentType?: 'customer' | 'internal';
+  customerId?: string;
+  customerName?: string;
+  customerPhone?: string;
   totalQuantity: number;
   quantityMade: number;
   quantityShipped: number;

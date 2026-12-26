@@ -776,6 +776,12 @@ export const WorkItemPage = () => {
                           {item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại'}
                         </span>
                       </div>
+                      {item.fulfillmentType === 'customer' && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-gray-500 dark:text-gray-400">Khách:</span>
+                          <span className="text-gray-900 dark:text-gray-100">{item.customerName || 'Chưa chọn'}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between items-center">
                         <span className="text-gray-500 dark:text-gray-400">Độ khó:</span>
                         <span
@@ -957,7 +963,12 @@ export const WorkItemPage = () => {
                         ) : '-'}
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                        {item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại'}
+                        <div>
+                          {item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại'}
+                          {item.fulfillmentType === 'customer' && (
+                            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{item.customerName || 'Chưa chọn'}</div>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                         <span

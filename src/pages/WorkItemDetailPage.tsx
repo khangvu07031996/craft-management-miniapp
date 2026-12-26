@@ -148,6 +148,9 @@ export const WorkItemDetailPage = () => {
     { label: 'Hình dáng', value: item.shape || '-' },
     { label: 'Mô tả', value: item.description || '-' },
     { label: 'Loại hàng', value: item.fulfillmentType === 'internal' ? 'Nội bộ' : item.fulfillmentType === 'customer' ? 'Khách ngoài' : 'Chưa phân loại' },
+    ...(item.fulfillmentType === 'customer'
+      ? [{ label: 'Khách', value: item.customerName || 'Chưa chọn' }]
+      : []),
     { label: 'Độ khó', value: formatDifficultyLevel(item.difficultyLevel) },
     { label: 'Giá mỗi mối hàn', value: formatCurrency(item.pricePerWeld) },
     { label: 'Số lượng cần làm', value: item.totalQuantity.toLocaleString('vi-VN') },
@@ -174,7 +177,11 @@ export const WorkItemDetailPage = () => {
           ]}
           eyebrow="Xưởng"
           title={item.name}
-          description="Ảnh, tiến độ sản xuất và thông tin đầy đủ của sản phẩm."
+          description={
+            item.fulfillmentType === 'customer'
+              ? `Khách: ${item.customerName || 'Chưa chọn'}`
+              : 'Ảnh, tiến độ sản xuất và thông tin đầy đủ của sản phẩm.'
+          }
           icon={<AppIcon name="products" className="h-10 w-10" />}
           actions={
             <>
@@ -244,6 +251,11 @@ export const WorkItemDetailPage = () => {
             <div className="min-w-0 sm:flex-1">
               <p className="break-words text-lg font-semibold text-gray-900 dark:text-gray-100">{item.name}</p>
               <p className="mt-1 font-mono text-sm text-gray-500">{item.productCode || 'Chưa có mã'}</p>
+              {item.fulfillmentType === 'customer' && (
+                <p className="mt-1 text-sm font-medium text-gray-900 dark:text-gray-100">
+                  Khách: {item.customerName || 'Chưa chọn'}
+                </p>
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(item.status)}`}>
                   {item.status}

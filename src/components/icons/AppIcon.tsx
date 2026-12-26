@@ -22,7 +22,8 @@ export type AppIconName =
   | 'craftWorkshop'
   | 'quote'
   | 'shipment'
-  | 'dealer';
+  | 'dealer'
+  | 'customer';
 
 interface AppIconProps {
   name: AppIconName;
@@ -225,6 +226,14 @@ export const AppIcon = ({ name, className = 'h-8 w-8' }: AppIconProps) => {
           <rect x="16" y="28" width="14" height="3" rx="1.5" fill="#BAE6FD" />
           <circle cx="31" cy="34" r="7" fill="#F59E0B" />
           <path d="M31 30.5v7M28.5 32.2h3.6a1.6 1.6 0 0 1 0 3.2h-2.4" fill="none" stroke="#FFFBEB" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'customer':
+      return (
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+          <circle cx="24" cy="16" r="7" fill="#2563EB" />
+          <path d="M10 38c1.5-8 7-12 14-12s12.5 4 14 12" fill="#93C5FD" />
+          <circle cx="24" cy="16" r="3" fill="#DBEAFE" />
         </svg>
       );
     case 'dealer':

@@ -99,6 +99,19 @@ const lineTotal = (items: Array<{ quantity: number }>) => items.reduce((sum, ite
 const channelLabel = (type?: ShipmentStockItem['fulfillmentType']) =>
   type === 'internal' ? 'Nội bộ' : type === 'customer' ? 'Khách ngoài' : 'Chưa phân loại';
 
+const stockChannelText = (item: ShipmentStockItem) =>
+  [channelLabel(item.fulfillmentType), item.fulfillmentType === 'customer' ? item.customerName || 'Chưa chọn khách' : '']
+    .filter(Boolean)
+    .join(' · ');
+
+const shipmentSelectionIssue = (items: ShipmentStockItem[]) => {
+  const types = new Set(items.map((item) => item.fulfillmentType).filter(Boolean));
+  if (types.size > 1) return 'Một phiếu chỉ xuất cùng loại: nội bộ hoặc khách ngoài';
+  const customerIds = new Set(items.map((item) => item.customerId).filter(Boolean));
+  if (customerIds.size > 1) return 'Các mã trong phiếu phải cùng một khách';
+  return null;
+};
+
 const setChannelLabel = (rows: ShipmentStockItem[]) => {
   const labels = new Set(rows.map((row) => channelLabel(row.fulfillmentType)));
   return labels.size === 1 ? Array.from(labels)[0] : 'Nhiều loại';
@@ -251,6 +264,8 @@ export const ShipmentPage = () => {
   const shippable = stock.filter((item) => {
     const remaining = item.quantityRemaining + (editingShipQty.get(item.id) || 0);
     if (remaining <= 0 && !editingShipQty.has(item.id)) return false;
+    if (!item.fulfillmentType) return false;
+    if (!editingShipmentId) return true;
     return destinationType === 'dealer' ? item.fulfillmentType === 'internal' : item.fulfillmentType === 'customer';
   });
   const dealerOptions = Array.from(
@@ -373,13 +388,43 @@ export const ShipmentPage = () => {
     setShipOpen(true);
   };
 
+  const syncShipDestination = (ids: string[]) => {
+    if (editingShipmentId) return;
+    const items = ids
+      .map((id) => stock.find((item) => item.id === id))
+      .filter((item): item is ShipmentStockItem => Boolean(item));
+    if (items.length === 0) {
+      setDestinationType('customer');
+      setRecipientName('');
+      setRecipientPhone('');
+      setSelectedDealerId('');
+      setDealerQuery('');
+      return;
+    }
+    if (items.every((item) => item.fulfillmentType === 'internal')) {
+      setDestinationType('dealer');
+      setRecipientName('');
+      setRecipientPhone('');
+      return;
+    }
+    setDestinationType('customer');
+    setSelectedDealerId('');
+    setDealerQuery('');
+    const customer = items.find((item) => item.customerId);
+    setRecipientName(customer?.customerName || '');
+    setRecipientPhone(customer?.customerPhone || '');
+  };
+
   const openEditShipment = (shipment: Shipment) => {
     setFormError(null);
     setEditingShipmentId(shipment.id);
     setShippedAt(shipment.shippedAt);
     setDestinationType(shipment.destinationType);
-    setRecipientName(shipment.recipientName);
-    setRecipientPhone(shipment.recipientPhone || '');
+    const editCustomer = shipment.items
+      .map((item) => stock.find((row) => row.id === item.workItemId))
+      .find((row) => row?.customerId);
+    setRecipientName(editCustomer?.customerName || shipment.recipientName);
+    setRecipientPhone(editCustomer?.customerPhone || shipment.recipientPhone || '');
     setSelectedDealerId('');
     setDealerQuery(shipment.destinationType === 'dealer' ? shipment.recipientName : '');
     setShipNote(shipment.note || '');
@@ -414,21 +459,38 @@ export const ShipmentPage = () => {
 
   const shipRemaining = (item: ShipmentStockItem) => item.quantityRemaining + (editingShipQty.get(item.id) || 0);
 
-  const addShipLine = (id: string) => {
-    setSelectedShipIds((current) => (current.includes(id) ? current : [...current, id]));
+  const addShipIds = (ids: string[]) => {
+    const nextIds = [...selectedShipIds, ...ids.filter((id) => !selectedShipIds.includes(id))];
+    const nextItems = nextIds
+      .map((id) => stock.find((item) => item.id === id))
+      .filter((item): item is ShipmentStockItem => Boolean(item));
+    const issue = shipmentSelectionIssue(nextItems);
+    if (issue) {
+      setFormError(issue);
+      return;
+    }
+    setFormError(null);
+    setSelectedShipIds(nextIds);
+    syncShipDestination(nextIds);
     setShipQuery('');
+  };
+
+  const addShipLine = (id: string) => {
+    addShipIds([id]);
   };
 
   const addShipSet = (family: string) => {
     const ids = shipSearchResults
       .filter((item) => productFamily(item.productCode, item.size) === family)
       .map((item) => item.id);
-    setSelectedShipIds((current) => [...current, ...ids.filter((id) => !current.includes(id))]);
-    setShipQuery('');
+    addShipIds(ids);
   };
 
   const removeShipLine = (id: string) => {
-    setSelectedShipIds((current) => current.filter((itemId) => itemId !== id));
+    const nextIds = selectedShipIds.filter((itemId) => itemId !== id);
+    setSelectedShipIds(nextIds);
+    setFormError(null);
+    syncShipDestination(nextIds);
     setShipQty((current) => {
       const next = { ...current };
       delete next[id];
@@ -437,7 +499,10 @@ export const ShipmentPage = () => {
   };
 
   const removeShipSet = (ids: string[]) => {
-    setSelectedShipIds((current) => current.filter((itemId) => !ids.includes(itemId)));
+    const nextIds = selectedShipIds.filter((itemId) => !ids.includes(itemId));
+    setSelectedShipIds(nextIds);
+    setFormError(null);
+    syncShipDestination(nextIds);
     setShipQty((current) => {
       const next = { ...current };
       for (const id of ids) delete next[id];
@@ -517,7 +582,20 @@ export const ShipmentPage = () => {
 
   const submitShip = async () => {
     setFormError(null);
-    if (destinationType === 'dealer' && !editingShipmentId) {
+    if (selectedShipIds.length === 0 || selectedShipItems.length !== selectedShipIds.length) {
+      setFormError('Chọn mã và nhập số lượng xuất');
+      return;
+    }
+    const issue = shipmentSelectionIssue(selectedShipLines);
+    if (issue) {
+      setFormError(issue);
+      return;
+    }
+    const shipDestination: DestinationType = selectedShipLines.every((item) => item.fulfillmentType === 'internal')
+      ? 'dealer'
+      : 'customer';
+    const lockedCustomer = selectedShipLines.find((item) => item.customerId);
+    if (shipDestination === 'dealer' && !editingShipmentId) {
       if (dealers.length === 0) {
         setFormError('Chưa có đại lý. Thêm đại lý ở Xưởng thủ công trước khi xuất khung.');
         return;
@@ -526,24 +604,28 @@ export const ShipmentPage = () => {
         setFormError('Chọn đại lý đã cấu hình');
         return;
       }
-    } else if (destinationType === 'customer' && !recipientName.trim()) {
-      setFormError('Nhập tên khách hàng');
-      return;
-    }
-    if (selectedShipIds.length === 0 || selectedShipItems.length !== selectedShipIds.length) {
-      setFormError('Chọn mã và nhập số lượng xuất');
+    } else if (shipDestination === 'customer' && !lockedCustomer && !recipientName.trim()) {
+      setFormError('Sản phẩm chưa chọn khách. Chọn khách trên sản phẩm trước khi xuất.');
       return;
     }
     setSaving(true);
     try {
+      const payloadDestination = editingShipmentId
+        ? destinationType
+        : selectedShipLines.every((item) => item.fulfillmentType === 'internal')
+          ? 'dealer'
+          : 'customer';
+      const payloadCustomer = selectedShipLines.find((item) => item.customerId);
       const payload = {
         shippedAt,
-        destinationType,
-        recipientName: destinationType === 'dealer' ? selectedDealer?.name || recipientName.trim() : recipientName.trim(),
-        recipientPhone: destinationType === 'dealer'
+        destinationType: payloadDestination,
+        recipientName: payloadDestination === 'dealer'
+          ? selectedDealer?.name || recipientName.trim()
+          : payloadCustomer?.customerName || recipientName.trim(),
+        recipientPhone: payloadDestination === 'dealer'
           ? selectedDealer?.phone || undefined
-          : recipientPhone.trim() || undefined,
-        dealerId: destinationType === 'dealer' ? selectedDealerId : undefined,
+          : payloadCustomer?.customerPhone || recipientPhone.trim() || undefined,
+        dealerId: payloadDestination === 'dealer' ? selectedDealerId || undefined : undefined,
         note: shipNote.trim() || undefined,
         items: selectedShipItems.map((row) => ({ workItemId: row.item.id, quantity: row.quantity })),
       };
@@ -860,7 +942,7 @@ export const ShipmentPage = () => {
                             {codeTitle(item.name, item.productCode)}
                           </span>
                           <span className="mt-0.5 block truncate text-xs text-slate-500">
-                            {[subtitle, channelLabel(item.fulfillmentType)].filter(Boolean).join(' · ')}
+                            {[subtitle, stockChannelText(item)].filter(Boolean).join(' · ')}
                           </span>
                         </button>
                         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${item.quantityRemaining > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
@@ -1105,21 +1187,20 @@ export const ShipmentPage = () => {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
               {formError && <p className="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{formError}</p>}
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" disabled={Boolean(editingShipmentId)} onClick={() => { setDestinationType('customer'); resetShipPicker(); setSelectedDealerId(''); setDealerQuery(''); setRecipientName(''); setRecipientPhone(''); }} className={`min-h-12 rounded-2xl text-sm font-semibold disabled:opacity-60 ${destinationType === 'customer' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
-                  Khách ngoài
-                </button>
-                <button type="button" disabled={Boolean(editingShipmentId)} onClick={() => { setDestinationType('dealer'); resetShipPicker(); setRecipientName(''); setRecipientPhone(''); setSelectedDealerId(''); setDealerQuery(''); }} className={`min-h-12 rounded-2xl text-sm font-semibold disabled:opacity-60 ${destinationType === 'dealer' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>
-                  Đại lý
-                </button>
-              </div>
               <label className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
                 Ngày xuất
                 <input type="date" value={shippedAt} onChange={(event) => setShippedAt(event.target.value)} className={fieldClass} />
               </label>
-              {destinationType === 'dealer' && (editingShipmentId || selectedDealerId) ? (
+              {selectedShipIds.length === 0 && !editingShipmentId ? (
+                <p className="mt-3 rounded-2xl bg-slate-50 px-3 py-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  Chọn mã bên dưới. Hàng nội bộ xuất cho đại lý. Hàng khách ngoài lấy sẵn tên khách trên sản phẩm.
+                </p>
+              ) : destinationType === 'dealer' && (editingShipmentId || selectedDealerId) ? (
                 <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-3 dark:bg-slate-800">
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{recipientName}</p>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Xuất cho đại lý</p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{recipientName}</p>
+                  </div>
                   {!editingShipmentId && (
                     <button type="button" onClick={() => { setSelectedDealerId(''); setDealerQuery(''); setRecipientName(''); }} className="text-sm font-semibold text-blue-700">
                       Đổi
@@ -1165,17 +1246,27 @@ export const ShipmentPage = () => {
                     <p className="mt-2 text-sm text-amber-700">Chưa có đại lý. Thêm đại lý ở Xưởng thủ công trước khi xuất khung.</p>
                   )}
                 </>
+              ) : selectedShipLines.some((item) => item.customerId) ? (
+                <div className="mt-3 rounded-2xl bg-slate-50 px-3 py-3 dark:bg-slate-800">
+                  <p className="text-xs font-semibold text-slate-500">Khách ngoài</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    {selectedShipLines.find((item) => item.customerId)?.customerName || recipientName}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {selectedShipLines.find((item) => item.customerId)?.customerPhone || recipientPhone || 'Chưa có số điện thoại'}
+                  </p>
+                </div>
               ) : (
-                <label className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Tên khách hàng
-                  <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className={fieldClass} />
-                </label>
-              )}
-              {destinationType === 'customer' && (
-                <label className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
-                  Số điện thoại
-                  <input value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} className={fieldClass} />
-                </label>
+                <>
+                  <label className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Tên khách hàng
+                    <input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className={fieldClass} />
+                  </label>
+                  <label className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Số điện thoại
+                    <input value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} className={fieldClass} />
+                  </label>
+                </>
               )}
 
               <div className="mt-4">
@@ -1322,7 +1413,9 @@ export const ShipmentPage = () => {
               <div className="mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700">
                 {shippable.length === 0 ? (
                   <p className="px-3 py-3 text-sm text-slate-500">
-                    {destinationType === 'dealer' ? 'Chưa có khung nội bộ còn để xuất.' : 'Chưa có khung khách ngoài còn để xuất.'}
+                    {editingShipmentId
+                      ? destinationType === 'dealer' ? 'Chưa có khung nội bộ còn để xuất.' : 'Chưa có khung khách ngoài còn để xuất.'
+                      : 'Chưa có khung còn để xuất.'}
                   </p>
                 ) : shipSearchResults.length === 0 ? (
                   <p className="px-3 py-3 text-sm text-slate-500">Không còn mã phù hợp.</p>
@@ -1352,7 +1445,7 @@ export const ShipmentPage = () => {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{codeTitle(item.name, item.productCode)}</span>
-                          <span className="block truncate text-xs text-slate-500">{codeSubtitle(item.name, item.productCode, item.size)}</span>
+                          <span className="block truncate text-xs text-slate-500">{[codeSubtitle(item.name, item.productCode, item.size), stockChannelText(item)].filter(Boolean).join(' · ')}</span>
                         </span>
                         <span className="shrink-0 text-xs font-semibold text-emerald-700">Còn {formatQty(shipRemaining(item))}</span>
                       </button>

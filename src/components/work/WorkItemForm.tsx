@@ -10,6 +10,7 @@ import { Combobox } from '@headlessui/react';
 import { ChevronUpDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { workItemService } from '../../services/work.service';
 import { employeeService } from '../../services/employee.service';
+import { steelCustomerService, type SteelCustomer } from '../../services/steelCustomer.service';
 import { EmployeeStatus, type EmployeeResponse } from '../../types/employee.types';
 import { formatEmployeeDisplayName } from '../../utils/employeeDisplayName';
 import { mediaService, type MediaAsset } from '../../services/media.service';
@@ -85,8 +86,10 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     weight: '',
     maxOvertimeQuantity: '',
     fulfillmentType: '' as '' | 'customer' | 'internal',
+    customerId: '',
     mainEmployeeId: '',
   });
+  const [customers, setCustomers] = useState<SteelCustomer[]>([]);
   const [employees, setEmployees] = useState<EmployeeResponse[]>([]);
   const [sizeSpecs, setSizeSpecs] = useState<Record<string, { pricePerWeld: string; weldsPerItem: string }>>({});
   const [overrideSizePricing, setOverrideSizePricing] = useState(false);
@@ -110,6 +113,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     description?: string;
     shape?: string;
     fulfillmentType?: 'customer' | 'internal';
+    customerId?: string;
   }>>([]);
   const [selectedSequence, setSelectedSequence] = useState<{
     sequence: number;
@@ -118,6 +122,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     description?: string;
     shape?: string;
     fulfillmentType?: 'customer' | 'internal';
+    customerId?: string;
   } | null>(null);
   const [sttSearchQuery, setSttSearchQuery] = useState('');
 
@@ -148,6 +153,21 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    steelCustomerService
+      .list()
+      .then((items) => {
+        if (!cancelled) setCustomers(items);
+      })
+      .catch(() => {
+        if (!cancelled) setCustomers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (workItem) {
       setFormData({
         description: workItem.description || '',
@@ -161,6 +181,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: workItem.weight !== undefined ? workItem.weight.toString() : '',
         maxOvertimeQuantity: (workItem.maxOvertimeQuantity ?? Math.floor((workItem.totalQuantity || 0) / 4)).toString(),
         fulfillmentType: workItem.fulfillmentType || '',
+        customerId: workItem.customerId || '',
         mainEmployeeId: workItem.mainEmployeeId || '',
       });
       const inferredRatio = inferOvertimeRatio(
@@ -184,6 +205,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         weight: '',
         maxOvertimeQuantity: '0',
         fulfillmentType: '',
+        customerId: '',
         mainEmployeeId: '',
       });
       setOvertimeRatioDivisor(DEFAULT_OVERTIME_RATIO);
@@ -319,6 +341,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             weight: formData.weight !== '' ? parseFloat(formData.weight) : undefined,
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
             fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
+            customerId: formData.fulfillmentType === 'customer' ? formData.customerId || null : null,
             mainEmployeeId: formData.mainEmployeeId || null,
           };
           await dispatch(updateWorkItem({ id: workItem.id, data: submitData })).unwrap();
@@ -357,6 +380,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
             sizeSpecs: resolvedSizeSpecs,
             fulfillmentType: formData.fulfillmentType as 'customer' | 'internal',
+            customerId: formData.fulfillmentType === 'customer' ? formData.customerId || undefined : undefined,
             mainEmployeeId: formData.mainEmployeeId || undefined,
           };
           const created = await dispatch(createWorkItem(submitData)).unwrap();
@@ -442,6 +466,9 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
   const selectedMainEmployee = employees.find((employee) => employee.id === formData.mainEmployeeId);
   const mainWorkerLabel = selectedMainEmployee ? formatEmployeeDisplayName(selectedMainEmployee) : '';
   const usePerSizePricing = !isEditMode && overrideSizePricing && formData.sizes.length > 1;
+  const customerOptions = customers.filter(
+    (customer) => customer.isActive || customer.id === formData.customerId
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -558,7 +585,11 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                   onChange={(seq) => {
                     setSelectedSequence(seq);
                     if (seq?.fulfillmentType) {
-                      setFormData((current) => ({ ...current, fulfillmentType: seq.fulfillmentType || '' }));
+                      setFormData((current) => ({
+                        ...current,
+                        fulfillmentType: seq.fulfillmentType || '',
+                        customerId: seq.fulfillmentType === 'customer' ? seq.customerId || '' : '',
+                      }));
                     }
                   }}
                 >
@@ -859,7 +890,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           </button>
           <button
             type="button"
-            onClick={() => setFormData((current) => ({ ...current, fulfillmentType: 'internal' }))}
+            onClick={() => setFormData((current) => ({ ...current, fulfillmentType: 'internal', customerId: '' }))}
             className={`min-h-11 rounded-lg border text-sm font-semibold ${
               formData.fulfillmentType === 'internal'
                 ? 'border-blue-600 bg-blue-600 text-white'
@@ -874,6 +905,32 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
         </p>
         {errors.fulfillmentType && (
           <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.fulfillmentType}</p>
+        )}
+        {formData.fulfillmentType === 'customer' && (
+          <div className="mt-3">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              Tên khách
+              <span className="text-xs text-gray-500 dark:text-gray-400 ml-1">(Tùy chọn)</span>
+            </label>
+            <select
+              name="customerId"
+              value={formData.customerId}
+              onChange={handleChange}
+              className="w-full min-h-11 px-3 py-2.5 text-base sm:text-sm border rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
+            >
+              <option value="">-- Chọn khách --</option>
+              {customerOptions.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}{customer.isActive ? '' : ' (ngưng dùng)'}
+                </option>
+              ))}
+            </select>
+            {customerOptions.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Chưa có khách. Thêm khách ở tab Khách trong Xưởng sắt.
+              </p>
+            )}
+          </div>
         )}
       </div>
 
