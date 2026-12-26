@@ -248,19 +248,21 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
       newErrors.fulfillmentType = 'Phải chọn khách ngoài hoặc nội bộ';
     }
 
-    if (!formData.pricePerWeld || parseFloat(formData.pricePerWeld) < 0) {
-      newErrors.pricePerWeld = 'Giá mỗi mối hàn phải lớn hơn hoặc bằng 0';
-    }
+    const usePerSizePricing = !isEditMode && overrideSizePricing && formData.sizes.length > 1;
 
-    if (formData.weldsPerItem === '' || parseInt(formData.weldsPerItem) < 0) {
-      newErrors.weldsPerItem = 'Số mối hàn trên 1 sản phẩm phải lớn hơn hoặc bằng 0';
-    }
+    if (!usePerSizePricing) {
+      if (!formData.pricePerWeld || parseFloat(formData.pricePerWeld) < 0) {
+        newErrors.pricePerWeld = 'Giá mỗi mối hàn phải lớn hơn hoặc bằng 0';
+      }
 
-    if (!isEditMode && overrideSizePricing && formData.sizes.length > 1) {
+      if (formData.weldsPerItem === '' || parseInt(formData.weldsPerItem) < 0) {
+        newErrors.weldsPerItem = 'Số mối hàn trên 1 sản phẩm phải lớn hơn hoặc bằng 0';
+      }
+    } else {
       formData.sizes.forEach((size) => {
         const spec = sizeSpecs[size];
-        const price = spec?.pricePerWeld || formData.pricePerWeld;
-        const welds = spec?.weldsPerItem || formData.weldsPerItem;
+        const price = spec?.pricePerWeld ?? '';
+        const welds = spec?.weldsPerItem ?? '';
         if (price === '' || parseFloat(price) < 0) {
           newErrors[`price-${size}`] = `Giá mối cỡ ${size} phải lớn hơn hoặc bằng 0`;
         }
@@ -333,10 +335,10 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           const resolvedSizeSpecs = formData.sizes.map((size) => ({
             size,
             pricePerWeld: usePerSizePricing
-              ? parseFloat(sizeSpecs[size]?.pricePerWeld || formData.pricePerWeld)
+              ? parseFloat(sizeSpecs[size]?.pricePerWeld ?? '')
               : parseFloat(formData.pricePerWeld),
             weldsPerItem: usePerSizePricing
-              ? parseInt(sizeSpecs[size]?.weldsPerItem || formData.weldsPerItem, 10)
+              ? parseInt(sizeSpecs[size]?.weldsPerItem ?? '', 10)
               : parseInt(formData.weldsPerItem, 10),
             totalQuantity: parseInt(formData.totalQuantity, 10),
             maxOvertimeQuantity: parseInt(formData.maxOvertimeQuantity, 10),
@@ -439,6 +441,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
     .sort((a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'vi') || (a.firstName || '').localeCompare(b.firstName || '', 'vi'));
   const selectedMainEmployee = employees.find((employee) => employee.id === formData.mainEmployeeId);
   const mainWorkerLabel = selectedMainEmployee ? formatEmployeeDisplayName(selectedMainEmployee) : '';
+  const usePerSizePricing = !isEditMode && overrideSizePricing && formData.sizes.length > 1;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -781,7 +784,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                 Một số cỡ khác giá hoặc số mối
               </span>
               <span className="mt-1 block text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                Giá và số mối chung áp dụng cho mọi cỡ. Bật ô này để sửa riêng các cỡ lệch.
+                Bật ô này để nhập giá và số mối riêng cho từng cỡ, không cần nhập thêm ô chung.
               </span>
             </span>
           </label>
@@ -799,7 +802,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                     const value = e.target.value;
                     setSizeSpecs((prev) => ({
                       ...prev,
-                      [size]: { pricePerWeld: value, weldsPerItem: prev[size]?.weldsPerItem || '' },
+                      [size]: { pricePerWeld: value, weldsPerItem: prev[size]?.weldsPerItem ?? '' },
                     }));
                     if (errors[`price-${size}`]) {
                       setErrors((prev) => ({ ...prev, [`price-${size}`]: '' }));
@@ -819,7 +822,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
                     const value = e.target.value;
                     setSizeSpecs((prev) => ({
                       ...prev,
-                      [size]: { pricePerWeld: prev[size]?.pricePerWeld || '', weldsPerItem: value },
+                      [size]: { pricePerWeld: prev[size]?.pricePerWeld ?? '', weldsPerItem: value },
                     }));
                     if (errors[`welds-${size}`]) {
                       setErrors((prev) => ({ ...prev, [`welds-${size}`]: '' }));
@@ -898,6 +901,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           )}
         </div>
 
+        {!usePerSizePricing && (
         <div>
           <Input
             label="Giá mỗi mối hàn (₫)"
@@ -911,6 +915,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             min="0"
           />
         </div>
+        )}
 
         <div>
           <Input
@@ -926,6 +931,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
           />
         </div>
 
+        {!usePerSizePricing && (
         <div>
           <Input
             label="Số mối hàn trên 1 sản phẩm"
@@ -939,6 +945,7 @@ export const WorkItemForm = ({ workItem, onCancel, onSuccess }: WorkItemFormProp
             min="0"
           />
         </div>
+        )}
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
